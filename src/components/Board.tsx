@@ -1,9 +1,9 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { addDays, formatDue, isoDate } from '../lib/dates'
 import { byCompletedDesc, byDueDate, byPriority } from '../lib/sort'
 import type { Task, View } from '../lib/types'
 import type { Workspace } from '../hooks/useWorkspace'
-import { ProjectSettings } from './ProjectSettings'
+import { ItemSettings } from './ItemSettings'
 import { QuickAdd } from './QuickAdd'
 import { TaskSection } from './TaskSection'
 
@@ -15,12 +15,16 @@ interface Props {
 
 /** The main panel: header, quick add and the task lists for the current view. */
 export function Board({ view, ws, onNavigate }: Props) {
-  const [editingProject, setEditingProject] = useState(false)
+  const [editing, setEditing] = useState(false)
   const today = isoDate()
   const project = view.kind === 'project' ? ws.projects.find((p) => p.id === view.id) : undefined
+  const company = view.kind === 'company'
+    ? ws.companies.find((c) => c.id === view.id)
+    : project ? ws.companies.find((c) => c.id === project.company_id) : undefined
 
   const common = {
     projects: ws.projects,
+    companies: ws.companies,
     onUpdate: ws.updateTask,
     onDelete: ws.deleteTask,
   }
@@ -29,9 +33,11 @@ export function Board({ view, ws, onNavigate }: Props) {
   const done = useMemo(() => ws.tasks.filter((t) => t.done).sort(byCompletedDesc), [ws.tasks])
 
   let title = ''
-  let subtitle = ''
+  let subtitle: ReactNode = ''
+  let dot: string | undefined
   let defaults: { project_id: string | null; due_date: string | null } = { project_id: null, due_date: null }
   let body: ReactNode = null
+  let found = true
 
   if (view.kind === 'today') {
     title = 'Today'
@@ -74,16 +80,65 @@ export function Board({ view, ws, onNavigate }: Props) {
         <TaskSection title="Completed" tasks={done.filter((t) => !t.project_id)} showProject={false} collapsible {...common} />
       </>
     )
-  } else if (project) {
+  } else if (view.kind === 'company' && company) {
+    title = company.name
+    subtitle = company.archived ? 'Archived' : ''
+    dot = company.color
+    const projects = ws.projects
+      .filter((p) => p.company_id === company.id && !p.archived)
+      .sort((a, b) => a.position - b.position)
+    defaults = { project_id: projects[0]?.id ?? null, due_date: null }
+    body = (
+      <>
+        {editing && (
+          <ItemSettings item={company} noun="company" onUpdate={ws.updateCompany} onClose={() => setEditing(false)}
+            deleteWarning="Delete company, all its projects and their tasks?"
+            onDelete={(id) => { ws.deleteCompany(id); setEditing(false); onNavigate({ kind: 'today' }) }} />
+        )}
+        {projects.map((p) => {
+          const items = open.filter((t) => t.project_id === p.id).sort(byPriority)
+          return (
+            <section key={p.id} className="space-y-2">
+              <button type="button" onClick={() => onNavigate({ kind: 'project', id: p.id })}
+                className="flex items-center gap-2 text-sm font-semibold text-ink hover:text-accent">
+                {p.name}
+                <span className="text-xs font-normal text-muted">{items.length || ''}</span>
+              </button>
+              {items.length
+                ? <TaskSection tasks={items} showProject={false} {...common} />
+                : <p className="text-sm text-muted">No open tasks.</p>}
+            </section>
+          )
+        })}
+        <AddProject onAdd={async (name) => {
+          const p = await ws.addProject(name, company.color, company.id)
+          if (p) onNavigate({ kind: 'project', id: p.id })
+        }} />
+      </>
+    )
+  } else if (view.kind === 'project' && project) {
     title = project.name
-    subtitle = project.archived ? 'Archived' : ''
+    subtitle = company
+      ? <button type="button" className="hover:text-accent" onClick={() => onNavigate({ kind: 'company', id: company.id })}>{company.name}</button>
+      : ''
+    if (project.archived) subtitle = <>{subtitle}{company ? ' · ' : ''}Archived</>
+    dot = project.color
     defaults = { project_id: project.id, due_date: null }
     const items = open.filter((t) => t.project_id === project.id).sort(byPriority)
     body = (
       <>
-        {editingProject && (
-          <ProjectSettings project={project} onUpdate={ws.updateProject} onClose={() => setEditingProject(false)}
-            onDelete={(id) => { ws.deleteProject(id); setEditingProject(false); onNavigate({ kind: 'today' }) }} />
+        {editing && (
+          <ItemSettings item={project} noun="project" onUpdate={ws.updateProject} onClose={() => setEditing(false)}
+            deleteWarning="Delete project and all its tasks?"
+            onDelete={(id) => { ws.deleteProject(id); setEditing(false); onNavigate(company ? { kind: 'company', id: company.id } : { kind: 'today' }) }}>
+            <label className="block text-xs text-muted">Company
+              <select value={project.company_id ?? ''} className="field mt-1"
+                onChange={(e) => ws.updateProject(project.id, { company_id: e.target.value || null })}>
+                <option value="">No company</option>
+                {ws.companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </label>
+          </ItemSettings>
         )}
         {!items.length && <Empty text="No open tasks in this project." />}
         <TaskSection tasks={items} showProject={false} {...common} />
@@ -91,28 +146,54 @@ export function Board({ view, ws, onNavigate }: Props) {
       </>
     )
   } else {
-    body = <Empty text={ws.loading ? 'Loading…' : 'Project not found.'} />
+    found = false
+    body = <Empty text={ws.loading ? 'Loading…' : 'Not found.'} />
   }
+
+  const editable = view.kind === 'company' || view.kind === 'project'
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-5 px-4 py-6 sm:px-8 sm:py-10">
       <header className="flex items-start gap-3">
-        {project && <span className="mt-2.5 size-3 rounded-full shrink-0" style={{ backgroundColor: project.color }} />}
+        {dot && <span className="mt-2.5 size-3 rounded-full shrink-0" style={{ backgroundColor: dot }} />}
         <div className="flex-1 min-w-0">
           <h1 className="text-2xl font-semibold text-ink truncate">{title}</h1>
           {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
         </div>
-        {project && (
-          <button type="button" className="btn-ghost" onClick={() => setEditingProject(!editingProject)}>Edit</button>
+        {editable && found && (
+          <button type="button" className="btn-ghost" onClick={() => setEditing(!editing)}>Edit</button>
         )}
       </header>
 
-      {(view.kind !== 'project' || project) && (
-        <QuickAdd projects={ws.projects} defaults={defaults} onAdd={ws.addTask} />
+      {found && (
+        <QuickAdd projects={ws.projects} companies={ws.companies} companyId={company?.id ?? null}
+          defaults={defaults} onAdd={ws.addTask} />
       )}
 
       {ws.loading ? <Empty text="Loading…" /> : <div className="space-y-6">{body}</div>}
     </div>
+  )
+}
+
+function AddProject({ onAdd }: { onAdd: (name: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const [name, setName] = useState('')
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (!name.trim()) return
+    onAdd(name.trim())
+    setName('')
+    setOpen(false)
+  }
+  if (!open) {
+    return <button type="button" className="btn-ghost text-muted" onClick={() => setOpen(true)}>+ Add project</button>
+  }
+  return (
+    <form onSubmit={submit} className="flex gap-2">
+      <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Project name" className="field flex-1" />
+      <button type="submit" className="btn-primary" disabled={!name.trim()}>Add</button>
+      <button type="button" className="btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
+    </form>
   )
 }
 

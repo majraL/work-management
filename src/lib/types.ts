@@ -1,7 +1,17 @@
 export type Priority = 1 | 2 | 3 | 4
 
+export interface Company {
+  id: string
+  name: string
+  color: string
+  position: number
+  archived: boolean
+  created_at: string
+}
+
 export interface Project {
   id: string
+  company_id: string | null
   name: string
   color: string
   position: number
@@ -28,6 +38,7 @@ export type View =
   | { kind: 'today' }
   | { kind: 'upcoming' }
   | { kind: 'inbox' }
+  | { kind: 'company'; id: string }
   | { kind: 'project'; id: string }
 
 export const PRIORITIES: { value: Priority; label: string; color: string }[] = [

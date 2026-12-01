@@ -1,42 +1,68 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { isoDate } from '../lib/dates'
-import { PROJECT_COLORS, type Project, type Task, type View } from '../lib/types'
+import { PROJECT_COLORS, type Company, type Project, type Task, type View } from '../lib/types'
 
 interface Props {
   view: View
+  companies: Company[]
   projects: Project[]
   tasks: Task[]
   onSelect: (view: View) => void
-  onAddProject: (name: string, color: string) => Promise<Project | null>
+  onAddCompany: (name: string, color: string) => Promise<Company | null>
   onSignOut: () => void
 }
 
-export function Sidebar({ view, projects, tasks, onSelect, onAddProject, onSignOut }: Props) {
+const EXPANDED_KEY = 'wm:expanded'
+
+function loadExpanded(): Record<string, boolean> {
+  try { return JSON.parse(localStorage.getItem(EXPANDED_KEY) ?? '{}') } catch { return {} }
+}
+
+export function Sidebar({ view, companies, projects, tasks, onSelect, onAddCompany, onSignOut }: Props) {
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
   const [showArchived, setShowArchived] = useState(false)
+  const [expanded, setExpanded] = useState<Record<string, boolean>>(loadExpanded)
+
+  useEffect(() => {
+    try { localStorage.setItem(EXPANDED_KEY, JSON.stringify(expanded)) } catch { /* ignore */ }
+  }, [expanded])
+
+  // Keep the company of the open project unfolded.
+  const currentCompanyId = view.kind === 'company' ? view.id
+    : view.kind === 'project' ? projects.find((p) => p.id === view.id)?.company_id ?? null : null
+  useEffect(() => {
+    if (currentCompanyId) setExpanded((e) => (e[currentCompanyId] === false ? { ...e, [currentCompanyId]: true } : e))
+  }, [currentCompanyId])
 
   const today = isoDate()
   const open = tasks.filter((t) => !t.done)
+  const openIn = (projectId: string) => open.filter((t) => t.project_id === projectId).length
   const counts = {
     today: open.filter((t) => t.due_date && t.due_date <= today).length,
     upcoming: open.filter((t) => t.due_date && t.due_date > today).length,
     inbox: open.filter((t) => !t.project_id).length,
   }
-  const active = projects.filter((p) => !p.archived)
-  const archived = projects.filter((p) => p.archived)
+
+  const activeCompanies = companies.filter((c) => !c.archived)
+  const projectsOf = (companyId: string | null) => projects
+    .filter((p) => p.company_id === companyId && !p.archived)
+    .sort((a, b) => a.position - b.position)
+  const looseProjects = projectsOf(null)
+  const archivedCompanies = companies.filter((c) => c.archived)
+  const archivedProjects = projects.filter((p) => p.archived)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (!name.trim()) return
-    const color = PROJECT_COLORS[projects.length % PROJECT_COLORS.length]
-    const project = await onAddProject(name.trim(), color)
+    const color = PROJECT_COLORS[companies.length % PROJECT_COLORS.length]
+    const company = await onAddCompany(name.trim(), color)
     setName('')
     setAdding(false)
-    if (project) onSelect({ kind: 'project', id: project.id })
+    if (company) onSelect({ kind: 'company', id: company.id })
   }
 
-  const isActive = (v: View) => v.kind === view.kind && (v.kind !== 'project' || (view.kind === 'project' && v.id === view.id))
+  const is = (v: View) => v.kind === view.kind && ('id' in v ? 'id' in view && v.id === view.id : true)
 
   return (
     <nav className="flex h-full flex-col gap-6 p-4 text-sm">
@@ -46,15 +72,15 @@ export function Sidebar({ view, projects, tasks, onSelect, onAddProject, onSignO
       </div>
 
       <ul className="space-y-0.5">
-        <NavItem active={isActive({ kind: 'today' })} onClick={() => onSelect({ kind: 'today' })} icon="☀" label="Today" count={counts.today} />
-        <NavItem active={isActive({ kind: 'upcoming' })} onClick={() => onSelect({ kind: 'upcoming' })} icon="▦" label="Upcoming" count={counts.upcoming} />
-        <NavItem active={isActive({ kind: 'inbox' })} onClick={() => onSelect({ kind: 'inbox' })} icon="⇩" label="Inbox" count={counts.inbox} />
+        <NavItem active={is({ kind: 'today' })} onClick={() => onSelect({ kind: 'today' })} icon="☀" label="Today" count={counts.today} />
+        <NavItem active={is({ kind: 'upcoming' })} onClick={() => onSelect({ kind: 'upcoming' })} icon="▦" label="Upcoming" count={counts.upcoming} />
+        <NavItem active={is({ kind: 'inbox' })} onClick={() => onSelect({ kind: 'inbox' })} icon="⇩" label="Inbox" count={counts.inbox} />
       </ul>
 
-      <div className="space-y-1 min-h-0 flex-1 overflow-y-auto">
+      <div className="space-y-1 min-h-0 flex-1 overflow-y-auto -mx-1 px-1">
         <div className="flex items-center justify-between px-2">
-          <span className="text-xs font-semibold uppercase tracking-wide text-muted">Projects</span>
-          <button type="button" aria-label="New project" onClick={() => setAdding(!adding)}
+          <span className="text-xs font-semibold uppercase tracking-wide text-muted">Companies</span>
+          <button type="button" aria-label="New company" onClick={() => setAdding(!adding)}
             className="size-6 rounded-md text-muted hover:bg-hover hover:text-ink text-base leading-none">+</button>
         </div>
 
@@ -62,31 +88,77 @@ export function Sidebar({ view, projects, tasks, onSelect, onAddProject, onSignO
           <form onSubmit={submit} className="px-1 py-1">
             <input autoFocus value={name} onChange={(e) => setName(e.target.value)}
               onBlur={() => !name && setAdding(false)}
-              placeholder="Project name" className="field" />
+              placeholder="Company name" className="field" />
           </form>
         )}
 
         <ul className="space-y-0.5">
-          {active.map((p) => (
-            <NavItem key={p.id} active={isActive({ kind: 'project', id: p.id })}
-              onClick={() => onSelect({ kind: 'project', id: p.id })}
-              icon={<span className="size-2.5 rounded-full inline-block" style={{ backgroundColor: p.color }} />}
-              label={p.name} count={open.filter((t) => t.project_id === p.id).length} />
-          ))}
-          {!active.length && !adding && (
-            <li className="px-2 py-1 text-muted">No projects yet — tap + to add one.</li>
+          {activeCompanies.map((c) => {
+            const items = projectsOf(c.id)
+            const isOpen = expanded[c.id] !== false
+            const total = items.reduce((n, p) => n + openIn(p.id), 0)
+            return (
+              <li key={c.id}>
+                <div className={`flex items-center rounded-lg transition ${is({ kind: 'company', id: c.id }) ? 'bg-accent-soft' : 'hover:bg-hover'}`}>
+                  <button type="button" aria-label={isOpen ? `Collapse ${c.name}` : `Expand ${c.name}`}
+                    onClick={() => setExpanded((e) => ({ ...e, [c.id]: !isOpen }))}
+                    className="w-6 self-stretch grid place-items-center text-muted hover:text-ink">
+                    <span className={`text-xs transition ${isOpen ? 'rotate-90' : ''}`}>▸</span>
+                  </button>
+                  <button type="button" onClick={() => onSelect({ kind: 'company', id: c.id })}
+                    className={`flex flex-1 min-w-0 items-center gap-2 py-1.5 pr-2 text-left font-medium ${is({ kind: 'company', id: c.id }) ? 'text-accent' : 'text-ink'}`}>
+                    <span className="size-2.5 rounded-sm shrink-0" style={{ backgroundColor: c.color }} />
+                    <span className="flex-1 truncate">{c.name}</span>
+                    {!isOpen && total ? <span className="text-xs font-normal text-muted">{total}</span> : null}
+                  </button>
+                </div>
+                {isOpen && (
+                  <ul className="ml-6 mt-0.5 space-y-0.5 border-l border-line pl-2">
+                    {items.map((p) => (
+                      <NavItem key={p.id} active={is({ kind: 'project', id: p.id })}
+                        onClick={() => onSelect({ kind: 'project', id: p.id })}
+                        label={p.name} count={openIn(p.id)} />
+                    ))}
+                    {!items.length && <li className="px-2 py-1 text-xs text-muted">No projects</li>}
+                  </ul>
+                )}
+              </li>
+            )
+          })}
+          {!activeCompanies.length && !adding && (
+            <li className="px-2 py-1 text-muted">No companies yet — tap + to add one.</li>
           )}
         </ul>
 
-        {archived.length > 0 && (
-          <div className="pt-2">
+        {looseProjects.length > 0 && (
+          <div className="pt-3">
+            <span className="px-2 text-xs font-semibold uppercase tracking-wide text-muted">Other projects</span>
+            <ul className="mt-1 space-y-0.5">
+              {looseProjects.map((p) => (
+                <NavItem key={p.id} active={is({ kind: 'project', id: p.id })}
+                  onClick={() => onSelect({ kind: 'project', id: p.id })}
+                  icon={<span className="size-2.5 rounded-full inline-block" style={{ backgroundColor: p.color }} />}
+                  label={p.name} count={openIn(p.id)} />
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {archivedCompanies.length + archivedProjects.length > 0 && (
+          <div className="pt-3">
             <button type="button" onClick={() => setShowArchived(!showArchived)} className="px-2 text-xs text-muted hover:text-ink">
-              {showArchived ? 'Hide' : 'Show'} archived ({archived.length})
+              {showArchived ? 'Hide' : 'Show'} archived ({archivedCompanies.length + archivedProjects.length})
             </button>
             {showArchived && (
               <ul className="mt-1 space-y-0.5 opacity-70">
-                {archived.map((p) => (
-                  <NavItem key={p.id} active={isActive({ kind: 'project', id: p.id })}
+                {archivedCompanies.map((c) => (
+                  <NavItem key={c.id} active={is({ kind: 'company', id: c.id })}
+                    onClick={() => onSelect({ kind: 'company', id: c.id })}
+                    icon={<span className="size-2.5 rounded-sm inline-block" style={{ backgroundColor: c.color }} />}
+                    label={c.name} />
+                ))}
+                {archivedProjects.map((p) => (
+                  <NavItem key={p.id} active={is({ kind: 'project', id: p.id })}
                     onClick={() => onSelect({ kind: 'project', id: p.id })}
                     icon={<span className="size-2.5 rounded-full inline-block" style={{ backgroundColor: p.color }} />}
                     label={p.name} />
@@ -103,13 +175,13 @@ export function Sidebar({ view, projects, tasks, onSelect, onAddProject, onSignO
 }
 
 function NavItem({ active, onClick, icon, label, count }: {
-  active: boolean; onClick: () => void; icon: ReactNode; label: string; count?: number
+  active: boolean; onClick: () => void; icon?: ReactNode; label: string; count?: number
 }) {
   return (
     <li>
       <button type="button" onClick={onClick}
         className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition ${active ? 'bg-accent-soft text-accent font-medium' : 'text-ink hover:bg-hover'}`}>
-        <span className="w-4 text-center text-muted">{icon}</span>
+        {icon !== undefined && <span className="w-4 text-center text-muted">{icon}</span>}
         <span className="flex-1 truncate">{label}</span>
         {count ? <span className="text-xs text-muted">{count}</span> : null}
       </button>

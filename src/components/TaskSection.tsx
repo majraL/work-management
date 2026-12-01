@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import type { Project, Task } from '../lib/types'
+import type { Company, Project, Task } from '../lib/types'
 import { TaskItem } from './TaskItem'
 
 interface Props {
   title?: string
   tasks: Task[]
   projects: Project[]
+  companies: Company[]
   showProject: boolean
   collapsible?: boolean
   tone?: 'default' | 'danger'

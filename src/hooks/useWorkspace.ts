@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import type { NewTask, Project, Task } from '../lib/types'
+import type { Company, NewTask, Project, Task } from '../lib/types'
 
 const DONE_HISTORY_LIMIT = 200
 
@@ -10,6 +10,7 @@ const DONE_HISTORY_LIMIT = 200
  * immediately (optimistic) and roll back by reloading on error.
  */
 export function useWorkspace(userId: string) {
+  const [companies, setCompanies] = useState<Company[]>([])
   const [projects, setProjects] = useState<Project[]>([])
   const [tasks, setTasks] = useState<Task[]>([])
   const [loading, setLoading] = useState(true)
@@ -17,14 +18,16 @@ export function useWorkspace(userId: string) {
   const reloadTimer = useRef<number | undefined>(undefined)
 
   const load = useCallback(async () => {
-    const [p, open, done] = await Promise.all([
+    const [c, p, open, done] = await Promise.all([
+      supabase.from('companies').select('*').order('position').order('created_at'),
       supabase.from('projects').select('*').order('position').order('created_at'),
       supabase.from('tasks').select('*').eq('done', false),
       supabase.from('tasks').select('*').eq('done', true)
         .order('completed_at', { ascending: false }).limit(DONE_HISTORY_LIMIT),
     ])
-    const err = p.error ?? open.error ?? done.error
+    const err = c.error ?? p.error ?? open.error ?? done.error
     if (err) { setError(err.message); setLoading(false); return }
+    setCompanies(c.data as Company[])
     setProjects(p.data as Project[])
     setTasks([...(open.data as Task[]), ...(done.data as Task[])])
     setError(null)
@@ -43,6 +46,7 @@ export function useWorkspace(userId: string) {
       .channel(`workspace-${userId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks', filter: `user_id=eq.${userId}` }, scheduleReload)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'projects', filter: `user_id=eq.${userId}` }, scheduleReload)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'companies', filter: `user_id=eq.${userId}` }, scheduleReload)
       .subscribe()
 
     // Phones suspend background tabs; refresh when the app comes back.
@@ -85,9 +89,11 @@ export function useWorkspace(userId: string) {
   }, [fail])
 
   // ---- projects -----------------------------------------------------------
-  const addProject = useCallback(async (name: string, color: string) => {
-    const position = projects.length ? Math.max(...projects.map((p) => p.position)) + 1 : 0
-    const { data, error } = await supabase.from('projects').insert({ name, color, position }).select().single()
+  const addProject = useCallback(async (name: string, color: string, companyId: string | null) => {
+    const siblings = projects.filter((p) => p.company_id === companyId)
+    const position = siblings.length ? Math.max(...siblings.map((p) => p.position)) + 1 : 0
+    const { data, error } = await supabase.from('projects')
+      .insert({ name, color, position, company_id: companyId }).select().single()
     if (error) { fail(error.message); return null }
     setProjects((ps) => [...ps, data as Project])
     return data as Project
@@ -106,7 +112,33 @@ export function useWorkspace(userId: string) {
     if (error) fail(error.message)
   }, [fail])
 
+  // ---- companies ----------------------------------------------------------
+  const addCompany = useCallback(async (name: string, color: string) => {
+    const position = companies.length ? Math.max(...companies.map((c) => c.position)) + 1 : 0
+    const { data, error } = await supabase.from('companies').insert({ name, color, position }).select().single()
+    if (error) { fail(error.message); return null }
+    setCompanies((cs) => [...cs, data as Company])
+    return data as Company
+  }, [companies, fail])
+
+  const updateCompany = useCallback(async (id: string, patch: Partial<Company>) => {
+    setCompanies((cs) => cs.map((c) => (c.id === id ? { ...c, ...patch } : c)))
+    const { error } = await supabase.from('companies').update(patch).eq('id', id)
+    if (error) fail(error.message)
+  }, [fail])
+
+  /** Deleting a company deletes its projects and their tasks (DB cascade). */
+  const deleteCompany = useCallback(async (id: string) => {
+    const projectIds = new Set(projects.filter((p) => p.company_id === id).map((p) => p.id))
+    setCompanies((cs) => cs.filter((c) => c.id !== id))
+    setProjects((ps) => ps.filter((p) => p.company_id !== id))
+    setTasks((ts) => ts.filter((t) => !t.project_id || !projectIds.has(t.project_id)))
+    const { error } = await supabase.from('companies').delete().eq('id', id)
+    if (error) fail(error.message)
+  }, [projects, fail])
+
   return {
+    companies, addCompany, updateCompany, deleteCompany,
     projects, tasks, loading, error, clearError: () => setError(null),
     addTask, updateTask, deleteTask, addProject, updateProject, deleteProject,
   }

@@ -36,16 +36,18 @@ function Workspace({ userId }: { userId: string }) {
 
   // A deleted project shouldn't leave you on a dead page.
   useEffect(() => {
-    if (!ws.loading && view.kind === 'project' && !ws.projects.some((p) => p.id === view.id)) {
+    const gone = (view.kind === 'project' && !ws.projects.some((p) => p.id === view.id))
+      || (view.kind === 'company' && !ws.companies.some((c) => c.id === view.id))
+    if (!ws.loading && gone) {
       setView({ kind: 'today' })
     }
-  }, [ws.loading, ws.projects, view])
+  }, [ws.loading, ws.projects, ws.companies, view])
 
   const select = (v: View) => { setView(v); setMenuOpen(false) }
 
   const sidebar = (
-    <Sidebar view={view} projects={ws.projects} tasks={ws.tasks} onSelect={select}
-      onAddProject={ws.addProject} onSignOut={() => supabase.auth.signOut()} />
+    <Sidebar view={view} companies={ws.companies} projects={ws.projects} tasks={ws.tasks} onSelect={select}
+      onAddCompany={ws.addCompany} onSignOut={() => supabase.auth.signOut()} />
   )
 
   return (
@@ -79,7 +81,7 @@ function Workspace({ userId }: { userId: string }) {
             <button type="button" onClick={ws.clearError} aria-label="Dismiss">✕</button>
           </div>
         )}
-        <Board view={view} ws={ws} onNavigate={select} />
+        <Board key={JSON.stringify(view)} view={view} ws={ws} onNavigate={select} />
       </main>
     </div>
   )

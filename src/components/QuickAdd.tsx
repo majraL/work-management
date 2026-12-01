@@ -1,20 +1,23 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { parseQuickAdd } from '../lib/quickAdd'
-import type { NewTask, Priority, Project } from '../lib/types'
+import type { Company, NewTask, Priority, Project } from '../lib/types'
 
 interface Props {
   projects: Project[]
+  companies: Company[]
+  /** Company on screen, used to pick between projects with the same name (e.g. "Other"). */
+  companyId?: string | null
   defaults: { project_id: string | null; due_date: string | null }
   onAdd: (task: NewTask) => void
 }
 
-export function QuickAdd({ projects, defaults, onAdd }: Props) {
+export function QuickAdd({ projects, companies, companyId, defaults, onAdd }: Props) {
   const [value, setValue] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
 
   function submit(e: FormEvent) {
     e.preventDefault()
-    const parsed = parseQuickAdd(value, projects)
+    const parsed = parseQuickAdd(value, projects, companies, companyId)
     if (!parsed.title) return
     onAdd({
       title: parsed.title,

@@ -6,13 +6,14 @@ All my projects in one place. Each project has its own to-do list with prioritie
 
 ## Features
 
-- **Projects:** create, rename, recolor, archive, delete
+- **Companies → Projects → Tasks:** companies (clients) group their projects; create, rename, recolor, archive, delete both
+- **Company view:** all open tasks of a company, grouped by project
 - **Tasks:** title, notes, priority (High / Medium / Low / None), due date, Inbox for unsorted tasks
 - **Today:** overdue + due today + high-priority tasks without a date, sorted by priority
 - **Upcoming:** everything scheduled after today, grouped by date
 - **Quick add shorthand:** `Call client !1 #plinara tomorrow`
   - `!1` `!2` `!3` sets the priority (high / medium / low)
-  - `#name` puts the task in the project whose name starts with that
+  - `#agropool` → project by name, `#netiva/agropool` → company/project, `#netiva` → that company's first project
   - `today` / `tomorrow` (`danas` / `sutra`) or `@2026-12-24` sets the due date
 - **Live sync** between devices (Supabase Realtime), refreshed when the app comes back to the foreground
 - Installable as an app (PWA manifest + icons), light/dark mode
@@ -21,7 +22,7 @@ All my projects in one place. Each project has its own to-do list with prioritie
 
 ### 1. Supabase
 1. Create a free project at [supabase.com](https://supabase.com).
-2. **SQL Editor** → paste and run [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql).
+2. **SQL Editor** → run every file in [`supabase/migrations/`](supabase/migrations/) in order.
 3. **Project Settings → API** → copy the *Project URL* and *anon public* key.
 4. (Optional) **Authentication → Providers → Email** → turn off "Confirm email" if you want to sign in right away without the confirmation mail.
 
