@@ -104,6 +104,16 @@ export function Board({ view, ws, onNavigate }: Props) {
                 onChange={(e) => ws.updateCompany(company.id, { track_time: e.target.checked })} />
               Track hours — ask for a work log (day · hours · description) when a task is done
             </label>
+            <label className="block text-xs text-muted">Claude Project (delegated tasks open here)
+              <input type="url" defaultValue={company.claude_project_url ?? ''} key={company.claude_project_url ?? ''}
+                placeholder="https://claude.ai/project/…" className="field mt-1"
+                onBlur={(e) => {
+                  const v = e.target.value.trim()
+                  if (v === (company.claude_project_url ?? '')) return
+                  if (v && !/^https:\/\/claude\.ai\//.test(v)) { e.target.value = company.claude_project_url ?? ''; return }
+                  ws.updateCompany(company.id, { claude_project_url: v || null })
+                }} />
+            </label>
           </ItemSettings>
         )}
         {projects.map((p) => {

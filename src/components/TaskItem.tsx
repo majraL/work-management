@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type Ref } from 'react'
 import { addDays, formatDue, isoDate } from '../lib/dates'
+import { delegatePrompt, openInClaude } from '../lib/delegate'
 import { PRIORITIES, type Company, type Priority, type Project, type Task } from '../lib/types'
 
 interface Props {
@@ -54,7 +55,7 @@ export function TaskItem({ task, projects, companies, showProject, compact, sort
           <div className="flex-1 min-w-0">
             <TitleInput task={task} onUpdate={onUpdate} onDone={() => setOpen(false)}
               className={`${compact ? 'text-sm' : 'text-[0.9375rem]'} leading-snug`} />
-          {(due || (showProject && project) || task.notes || task.done) && (
+          {(due || (showProject && project) || task.notes || task.done || task.delegated_at) && (
             <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
               {due && !task.done && <span className={TONE[due.tone]}>{due.label}</span>}
               {task.done && task.completed_at && <span className="text-muted">✓ {doneLabel(task.completed_at)}</span>}
@@ -64,6 +65,7 @@ export function TaskItem({ task, projects, companies, showProject, compact, sort
                   {company ? <>{company.name}<span className="opacity-50">/</span>{project.name}</> : project.name}
                 </span>
               )}
+              {task.delegated_at && !task.done && <span className="font-medium text-accent">→ Claude</span>}
               {task.notes && <span className="text-muted">≡ note</span>}
             </span>
           )}
@@ -73,7 +75,7 @@ export function TaskItem({ task, projects, companies, showProject, compact, sort
             <span className={`block ${compact ? 'text-sm' : 'text-[0.9375rem]'} leading-snug break-words ${task.done ? 'line-through text-muted' : 'text-ink'}`}>
               {task.title}
             </span>
-          {(due || (showProject && project) || task.notes || task.done) && (
+          {(due || (showProject && project) || task.notes || task.done || task.delegated_at) && (
             <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
               {due && !task.done && <span className={TONE[due.tone]}>{due.label}</span>}
               {task.done && task.completed_at && <span className="text-muted">✓ {doneLabel(task.completed_at)}</span>}
@@ -83,6 +85,7 @@ export function TaskItem({ task, projects, companies, showProject, compact, sort
                   {company ? <>{company.name}<span className="opacity-50">/</span>{project.name}</> : project.name}
                 </span>
               )}
+              {task.delegated_at && !task.done && <span className="font-medium text-accent">→ Claude</span>}
               {task.notes && <span className="text-muted">≡ note</span>}
             </span>
           )}
@@ -90,6 +93,7 @@ export function TaskItem({ task, projects, companies, showProject, compact, sort
         )}
 
         {!task.done && <PriorityDots task={task} compact={compact} onUpdate={onUpdate} disabled={pending} />}
+        {!task.done && <DelegateButton task={task} project={project} company={company} compact={compact} disabled={pending} onUpdate={onUpdate} />}
         <DoneButton task={task} compact={compact} disabled={pending} onUpdate={onUpdate} />
       </div>
 
@@ -220,4 +224,39 @@ function doneLabel(completedAt: string): string {
   if (day === isoDate()) return 'Today'
   if (day === addDays(-1)) return 'Yesterday'
   return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })
+}
+
+/** Hand the task to Claude: marks it, copies the brief and opens Claude (the company's Claude Project when linked). */
+function DelegateButton({ task, project, company, compact, disabled, onUpdate }: {
+  task: Task; project?: Project; company?: Company; compact?: boolean; disabled?: boolean; onUpdate: Props['onUpdate']
+}) {
+  const [note, setNote] = useState<string | null>(null)
+  const size = compact ? 'size-6' : 'size-7'
+  const delegated = Boolean(task.delegated_at)
+
+  function delegate() {
+    const { copied, prefilled } = openInClaude(delegatePrompt(task, project, company), company)
+    if (!delegated) onUpdate(task.id, { delegated_at: new Date().toISOString() })
+    copied.then((ok) => {
+      setNote(prefilled ? 'Opened in Claude' : ok ? 'Copied: paste in Claude' : 'Opened Claude')
+      window.setTimeout(() => setNote(null), 2500)
+    })
+  }
+
+  return (
+    <span className="relative shrink-0 self-center">
+      <button type="button" disabled={disabled} onClick={delegate}
+        title={delegated ? 'Delegated to Claude: open again' : 'Delegate to Claude'} aria-label="Delegate to Claude"
+        className={`${size} grid place-items-center rounded-full border-2 transition ${delegated
+          ? 'border-accent bg-accent text-white'
+          : 'border-line text-muted hover:border-accent hover:text-accent'}`}>
+        <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </button>
+      {note && (
+        <span role="status" className="absolute right-full top-1/2 z-20 mr-2 -translate-y-1/2 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-xs text-canvas shadow">
+          {note}
+        </span>
+      )}
+    </span>
+  )
 }

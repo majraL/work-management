@@ -6,6 +6,8 @@ export interface Company {
   color: string
   /** Ask for a work log (date · hours · description) when a task is done. */
   track_time: boolean
+  /** Claude Project that delegated tasks of this company open in. */
+  claude_project_url: string | null
   position: number
   archived: boolean
   created_at: string
@@ -30,6 +32,8 @@ export interface Task {
   due_date: string | null
   /** Manual order inside its project (lower = higher up). */
   position: number
+  /** When the task was handed to Claude (arrow button). */
+  delegated_at: string | null
   done: boolean
   completed_at: string | null
   created_at: string
