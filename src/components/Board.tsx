@@ -1,12 +1,13 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { projectBrand } from '../lib/color'
 import { addDays, formatDue, isoDate } from '../lib/dates'
-import { byCompletedDesc, byDueDate, byPriority } from '../lib/sort'
+import { byCompletedDesc, byDueDate, byPosition, byPriority } from '../lib/sort'
 import type { Task, View } from '../lib/types'
 import type { Workspace } from '../hooks/useWorkspace'
 import { ItemSettings } from './ItemSettings'
 import { ProjectTag } from './ProjectTag'
 import { QuickAdd } from './QuickAdd'
+import { OrderButton, SortableTaskList } from './SortableTaskList'
 import { TaskSection } from './TaskSection'
 
 interface Props {
@@ -40,6 +41,7 @@ export function Board({ view, ws, onNavigate }: Props) {
   let defaults: { project_id: string | null; due_date: string | null } = { project_id: null, due_date: null }
   let body: ReactNode = null
   let found = true
+  let headerExtra: ReactNode = null
 
   if (view.kind === 'today') {
     title = 'Today'
@@ -74,11 +76,12 @@ export function Board({ view, ws, onNavigate }: Props) {
   } else if (view.kind === 'inbox') {
     title = 'Inbox'
     subtitle = 'Tasks not in a project yet'
-    const items = open.filter((t) => !t.project_id).sort(byPriority)
+    const items = open.filter((t) => !t.project_id).sort(byPosition)
+    headerExtra = <OrderButton tasks={items} onReorder={ws.reorderTasks} />
     body = (
       <>
         {!items.length && <Empty text="Inbox is empty." />}
-        <TaskSection tasks={items} showProject={false} {...common} />
+        <SortableTaskList tasks={items} onReorder={ws.reorderTasks} className="space-y-2" showProject={false} {...common} />
         <TaskSection title="Completed" tasks={done.filter((t) => !t.project_id)} showProject={false} collapsible {...common} />
       </>
     )
@@ -104,16 +107,19 @@ export function Board({ view, ws, onNavigate }: Props) {
           </ItemSettings>
         )}
         {projects.map((p) => {
-          const items = open.filter((t) => t.project_id === p.id).sort(byPriority)
+          const items = open.filter((t) => t.project_id === p.id).sort(byPosition)
           return (
             <section key={p.id} className="space-y-2">
-              <button type="button" onClick={() => onNavigate({ kind: 'project', id: p.id })}
-                className="flex items-center gap-2 text-sm font-semibold text-ink hover:text-accent">
-                <ProjectTag project={p} companies={ws.companies} />
-                <span className="text-xs font-normal text-muted">{items.length || ''}</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => onNavigate({ kind: 'project', id: p.id })}
+                  className="flex items-center gap-2 text-sm font-semibold text-ink hover:text-accent">
+                  <ProjectTag project={p} companies={ws.companies} />
+                  <span className="text-xs font-normal text-muted">{items.length || ''}</span>
+                </button>
+                <OrderButton tasks={items} onReorder={ws.reorderTasks} />
+              </div>
               {items.length
-                ? <TaskSection tasks={items} showProject={false} {...common} />
+                ? <SortableTaskList tasks={items} onReorder={ws.reorderTasks} className="space-y-2" showProject={false} {...common} />
                 : <p className="text-sm text-muted">No open tasks.</p>}
             </section>
           )
@@ -132,7 +138,8 @@ export function Board({ view, ws, onNavigate }: Props) {
     if (project.archived) subtitle = <>{subtitle}{company ? ' · ' : ''}Archived</>
     dot = projectBrand(project, ws.companies) ? undefined : project.color
     defaults = { project_id: project.id, due_date: null }
-    const items = open.filter((t) => t.project_id === project.id).sort(byPriority)
+    const items = open.filter((t) => t.project_id === project.id).sort(byPosition)
+    headerExtra = <OrderButton tasks={items} onReorder={ws.reorderTasks} />
     body = (
       <>
         {editing && (
@@ -149,7 +156,7 @@ export function Board({ view, ws, onNavigate }: Props) {
           </ItemSettings>
         )}
         {!items.length && <Empty text="No open tasks in this project." />}
-        <TaskSection tasks={items} showProject={false} {...common} />
+        <SortableTaskList tasks={items} onReorder={ws.reorderTasks} className="space-y-2" showProject={false} {...common} />
         <TaskSection title="Completed" tasks={done.filter((t) => t.project_id === project.id)} showProject={false} collapsible {...common} />
       </>
     )
@@ -168,6 +175,7 @@ export function Board({ view, ws, onNavigate }: Props) {
           <h1 className="text-2xl font-semibold text-ink truncate">{title}</h1>
           {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
         </div>
+        {headerExtra && <div className="self-center">{headerExtra}</div>}
         {editable && found && (
           <button type="button" className="btn-ghost" onClick={() => setEditing(!editing)}>Edit</button>
         )}

@@ -2,7 +2,7 @@
 
 Personal project/to-do app. React 19 + TS + Vite, Tailwind v4 (`@tailwindcss/vite`, theme tokens in `src/index.css`), Supabase backend (project ref `mrkfketgmtauwsydqqes`).
 
-Data model: companies → projects (`company_id`, nullable) → tasks (`project_id`, null = Inbox).
+Data model: companies → projects (`company_id`, nullable) → tasks (`project_id`, null = Inbox; manual order in `tasks.position`, see `reorderTasks`).
 
 - Schema changes: add a new numbered file in `supabase/migrations/`, never edit an applied one. Keep RLS (`user_id = auth.uid()`) on every table, and `grant select, insert, update, delete … to authenticated` (this project doesn't auto-grant).
 - Data access goes through `src/hooks/useWorkspace.ts` (optimistic update → Supabase → reload on error; realtime triggers a debounced reload).

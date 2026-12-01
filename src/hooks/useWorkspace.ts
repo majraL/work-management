@@ -71,15 +71,31 @@ export function useWorkspace(userId: string) {
 
   // ---- tasks --------------------------------------------------------------
   const addTask = useCallback(async (input: NewTask) => {
+    // New tasks go to the bottom of their project's list.
+    const siblings = tasks.filter((t) => t.project_id === input.project_id && !t.done)
+    const position = siblings.length ? Math.max(...siblings.map((t) => t.position)) + 1 : 1
+    const row = { ...input, position }
     const temp: Task = {
       id: `temp-${crypto.randomUUID()}`, notes: '', done: false, completed_at: null,
-      created_at: new Date().toISOString(), ...input,
+      created_at: new Date().toISOString(), ...row,
     }
-    setTasks((ts) => [temp, ...ts])
-    const { data, error } = await supabase.from('tasks').insert(input).select().single()
+    setTasks((ts) => [...ts, temp])
+    const { data, error } = await supabase.from('tasks').insert(row).select().single()
     if (error) return fail(error.message)
     setTasks((ts) => ts.map((t) => (t.id === temp.id ? (data as Task) : t)))
-  }, [fail])
+  }, [tasks, fail])
+
+  /** Save a new order: ids top to bottom. Only rows whose position changes are written. */
+  const reorderTasks = useCallback(async (ids: string[]) => {
+    const next = new Map(ids.map((id, i) => [id, i + 1]))
+    const changed = tasks.filter((t) => next.has(t.id) && t.position !== next.get(t.id) && !t.id.startsWith('temp-'))
+    if (!changed.length) return
+    setTasks((ts) => ts.map((t) => (next.has(t.id) ? { ...t, position: next.get(t.id)! } : t)))
+    const results = await Promise.all(changed.map((t) =>
+      supabase.from('tasks').update({ position: next.get(t.id) }).eq('id', t.id)))
+    const err = results.find((r) => r.error)?.error
+    if (err) fail(err.message)
+  }, [tasks, fail])
 
   const updateTask = useCallback(async (id: string, patch: Partial<Task>) => {
     setTasks((ts) => ts.map((t) => (t.id === id
@@ -164,7 +180,7 @@ export function useWorkspace(userId: string) {
   }, [fail])
 
   return {
-    entries, addEntry, updateEntry, deleteEntry,
+    entries, addEntry, updateEntry, deleteEntry, reorderTasks,
     companies, addCompany, updateCompany, deleteCompany,
     projects, tasks, loading, error, clearError: () => setError(null),
     addTask, updateTask, deleteTask, addProject, updateProject, deleteProject,

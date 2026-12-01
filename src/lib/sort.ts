@@ -24,3 +24,9 @@ export function byDueDate(a: Task, b: Task): number {
 export function byCompletedDesc(a: Task, b: Task): number {
   return (b.completed_at ?? '').localeCompare(a.completed_at ?? '')
 }
+
+/** Manual order (drag & drop / "Order"), oldest first as a tiebreak. */
+export function byPosition(a: Task, b: Task): number {
+  if (a.position !== b.position) return a.position - b.position
+  return a.created_at.localeCompare(b.created_at)
+}

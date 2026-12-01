@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type Ref } from 'react'
 import { addDays, formatDue, isoDate } from '../lib/dates'
 import { PRIORITIES, type Company, type Priority, type Project, type Task } from '../lib/types'
 
@@ -9,6 +9,13 @@ interface Props {
   showProject: boolean
   /** Tighter row for the Overview cards. */
   compact?: boolean
+  /** Drag & drop wiring from SortableTaskList. */
+  sortable?: {
+    ref: Ref<HTMLLIElement>
+    style: CSSProperties
+    handle: HTMLAttributes<HTMLElement>
+    dragging: boolean
+  }
   onUpdate: (id: string, patch: Partial<Task>) => void
   onDelete: (id: string) => void
 }
@@ -20,7 +27,7 @@ const TONE: Record<string, string> = {
   later: 'text-muted',
 }
 
-export function TaskItem({ task, projects, companies, showProject, compact, onUpdate, onDelete }: Props) {
+export function TaskItem({ task, projects, companies, showProject, compact, sortable, onUpdate, onDelete }: Props) {
   const [open, setOpen] = useState(false)
   const project = projects.find((p) => p.id === task.project_id)
   const company = project && companies.find((c) => c.id === project.company_id)
@@ -30,8 +37,10 @@ export function TaskItem({ task, projects, companies, showProject, compact, onUp
 
   return (
     <li
-      className={`group overflow-hidden border-solid transition ${compact ? 'rounded-md' : 'rounded-xl border border-line'} ${pending ? 'opacity-60' : ''}`}
+      ref={sortable?.ref}
+      className={`group overflow-hidden border-solid ${sortable?.dragging ? 'relative z-10 shadow-lg ring-1 ring-line' : 'transition'} ${compact ? 'rounded-md' : 'rounded-xl border border-line'} ${pending ? 'opacity-60' : ''}`}
       style={{
+        ...sortable?.style,
         borderLeftWidth: 4,
         borderLeftColor: task.done ? 'var(--color-line)' : prio.color,
         backgroundColor: task.done || task.priority === 4
@@ -39,7 +48,8 @@ export function TaskItem({ task, projects, companies, showProject, compact, onUp
           : `color-mix(in srgb, ${prio.color} ${compact ? 12 : 8}%, var(--color-surface))`,
       }}
     >
-      <div className={`flex items-start ${compact ? 'gap-2 px-2 py-1.5' : 'gap-3 px-3 py-2.5'}`}>
+      <div className={`flex items-start ${compact ? 'gap-2 px-2 py-1.5' : 'gap-3 px-3 py-2.5'} ${sortable && !open ? 'touch-manipulation cursor-grab active:cursor-grabbing' : ''}`}
+        {...(sortable && !open ? sortable.handle : {})}>
         <button
           type="button"
           aria-label={task.done ? 'Mark as not done' : 'Mark as done'}

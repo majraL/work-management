@@ -1,10 +1,10 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { projectBrand } from '../lib/color'
 import { parseQuickAdd } from '../lib/quickAdd'
-import { byPriority } from '../lib/sort'
+import { byPosition } from '../lib/sort'
 import { PRIORITIES, type Company, type Priority, type Project, type View } from '../lib/types'
 import type { Workspace } from '../hooks/useWorkspace'
-import { TaskItem } from './TaskItem'
+import { OrderButton, SortableTaskList } from './SortableTaskList'
 
 interface Props {
   ws: Workspace
@@ -27,7 +27,7 @@ export function Overview({ ws, onNavigate }: Props) {
   const open = ws.tasks.filter((t) => !t.done)
   const companies = ws.companies.filter((c) => !c.archived)
   const loose = ws.projects.filter((p) => !p.company_id && !p.archived)
-  const inbox = open.filter((t) => !t.project_id).sort(byPriority)
+  const inbox = open.filter((t) => !t.project_id).sort(byPosition)
 
   return (
     <div className="px-4 py-6 sm:px-6 lg:px-8 sm:py-8 space-y-5">
@@ -109,7 +109,7 @@ function ProjectCard({ ws, project, name, onNavigate }: {
 }) {
   const items = ws.tasks
     .filter((t) => !t.done && t.project_id === (project?.id ?? null))
-    .sort(byPriority)
+    .sort(byPosition)
   const brand = project ? projectBrand(project, ws.companies) : null
 
   return (
@@ -121,17 +121,14 @@ function ProjectCard({ ws, project, name, onNavigate }: {
           className={`flex-1 truncate text-left text-sm font-semibold ${brand ? 'hover:underline' : 'text-ink hover:text-accent disabled:hover:text-ink'}`}>
           {name}
         </button>
+        <OrderButton tasks={items} onReorder={ws.reorderTasks} color={brand?.fg} />
         <span className={`text-[0.6875rem] font-medium uppercase tracking-wide ${brand ? '' : 'text-muted'}`}>To do · {items.length}</span>
       </div>
       <div className="space-y-1 p-2">
         {items.length > 0 && (
-          <ul className="space-y-1">
-            {items.map((t) => (
-              <TaskItem key={t.id} task={t} compact showProject={false}
-                projects={ws.projects} companies={ws.companies}
-                onUpdate={ws.updateTask} onDelete={ws.deleteTask} />
-            ))}
-          </ul>
+          <SortableTaskList tasks={items} onReorder={ws.reorderTasks} compact showProject={false}
+            projects={ws.projects} companies={ws.companies}
+            onUpdate={ws.updateTask} onDelete={ws.deleteTask} />
         )}
         <MiniAdd ws={ws} project={project} />
       </div>

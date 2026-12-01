@@ -28,6 +28,8 @@ export interface Task {
   notes: string
   priority: Priority
   due_date: string | null
+  /** Manual order inside its project (lower = higher up). */
+  position: number
   done: boolean
   completed_at: string | null
   created_at: string
