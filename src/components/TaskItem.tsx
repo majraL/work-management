@@ -51,10 +51,10 @@ export function TaskItem({ task, projects, companies, showProject, compact, onUp
           {task.done && <svg viewBox="0 0 12 12" className="size-3 text-white"><path d="M2.5 6.5l2.2 2.2 4.8-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}
         </button>
 
-        <button type="button" disabled={pending} onClick={() => setOpen(!open)} className="flex-1 min-w-0 text-left">
-          <span className={`block ${compact ? 'text-sm' : 'text-[0.9375rem]'} leading-snug break-words ${task.done ? 'line-through text-muted' : 'text-ink'}`}>
-            {task.title}
-          </span>
+        {open ? (
+          <div className="flex-1 min-w-0">
+            <TitleInput task={task} onUpdate={onUpdate} onDone={() => setOpen(false)}
+              className={`${compact ? 'text-sm' : 'text-[0.9375rem]'} leading-snug`} />
           {(due || (showProject && project) || task.notes) && (
             <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
               {due && !task.done && <span className={TONE[due.tone]}>{due.label}</span>}
@@ -67,31 +67,44 @@ export function TaskItem({ task, projects, companies, showProject, compact, onUp
               {task.notes && <span className="text-muted">≡ note</span>}
             </span>
           )}
-        </button>
+          </div>
+        ) : (
+          <button type="button" disabled={pending} onClick={() => setOpen(true)} className="flex-1 min-w-0 text-left">
+            <span className={`block ${compact ? 'text-sm' : 'text-[0.9375rem]'} leading-snug break-words ${task.done ? 'line-through text-muted' : 'text-ink'}`}>
+              {task.title}
+            </span>
+          {(due || (showProject && project) || task.notes) && (
+            <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
+              {due && !task.done && <span className={TONE[due.tone]}>{due.label}</span>}
+              {showProject && project && (
+                <span className="inline-flex items-center gap-1 text-muted">
+                  <span className="size-2 rounded-full" style={{ backgroundColor: project.color }} />
+                  {company ? <>{company.name}<span className="opacity-50">/</span>{project.name}</> : project.name}
+                </span>
+              )}
+              {task.notes && <span className="text-muted">≡ note</span>}
+            </span>
+          )}
+          </button>
+        )}
 
         {!task.done && <PriorityDots task={task} compact={compact} onUpdate={onUpdate} disabled={pending} />}
       </div>
 
       {open && (
-        <TaskEditor task={task} onUpdate={onUpdate}
+        <TaskEditor task={task} onUpdate={onUpdate} onClose={() => setOpen(false)}
           onDelete={(id) => { setOpen(false); onDelete(id) }} />
       )}
     </li>
   )
 }
 
-function TaskEditor({ task, onUpdate, onDelete }: Pick<Props, 'task' | 'onUpdate' | 'onDelete'>) {
-  const [title, setTitle] = useState(task.title)
+function TaskEditor({ task, onUpdate, onDelete, onClose }: Pick<Props, 'task' | 'onUpdate' | 'onDelete'> & { onClose: () => void }) {
   const [notes, setNotes] = useState(task.notes)
   const dateRef = useRef<HTMLInputElement>(null)
-  useEffect(() => { setTitle(task.title); setNotes(task.notes) }, [task.title, task.notes])
+  useEffect(() => { setNotes(task.notes) }, [task.notes])
 
-  const saveText = () => {
-    const patch: Partial<Task> = {}
-    if (title.trim() && title !== task.title) patch.title = title.trim()
-    if (notes !== task.notes) patch.notes = notes
-    if (Object.keys(patch).length) onUpdate(task.id, patch)
-  }
+  const saveText = () => { if (notes !== task.notes) onUpdate(task.id, { notes }) }
 
   const today = isoDate()
   const tomorrow = addDays(1)
@@ -105,9 +118,6 @@ function TaskEditor({ task, onUpdate, onDelete }: Pick<Props, 'task' | 'onUpdate
 
   return (
     <div className="border-t border-line px-3 py-3 space-y-3">
-      <input value={title} onChange={(e) => setTitle(e.target.value)} onBlur={saveText}
-        className="field" aria-label="Title" />
-
       <textarea value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={saveText}
         rows={3} placeholder="Notes" className="field resize-y" aria-label="Notes" />
 
@@ -133,6 +143,7 @@ function TaskEditor({ task, onUpdate, onDelete }: Pick<Props, 'task' | 'onUpdate
         <button type="button" onClick={() => onDelete(task.id)} className="ml-auto text-sm text-red-500 hover:text-red-600">
           Delete task
         </button>
+        <button type="button" onClick={onClose} className="btn-ghost">Done</button>
       </div>
     </div>
   )
@@ -157,5 +168,23 @@ function PriorityDots({ task, compact, disabled, onUpdate }: {
         )
       })}
     </div>
+  )
+}
+
+/** The row title becomes editable in place while the task is open. Enter or Esc closes. */
+function TitleInput({ task, onUpdate, onDone, className }: {
+  task: Task; onUpdate: Props['onUpdate']; onDone: () => void; className: string
+}) {
+  const [value, setValue] = useState(task.title)
+  useEffect(() => { setValue(task.title) }, [task.title])
+  const save = () => { if (value.trim() && value.trim() !== task.title) onUpdate(task.id, { title: value.trim() }) }
+  return (
+    <input value={value} onChange={(e) => setValue(e.target.value)} onBlur={save} autoFocus
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') { save(); onDone() }
+        if (e.key === 'Escape') { setValue(task.title); onDone() }
+      }}
+      aria-label="Task title"
+      className={`block w-full rounded bg-transparent text-ink outline-none border-b border-dashed border-line focus:border-accent ${className} max-sm:text-base`} />
   )
 }
