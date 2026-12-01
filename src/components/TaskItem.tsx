@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { formatDue } from '../lib/dates'
+import { useEffect, useRef, useState } from 'react'
+import { addDays, formatDue, isoDate } from '../lib/dates'
 import { PRIORITIES, type Company, type Priority, type Project, type Task } from '../lib/types'
 
 interface Props {
@@ -71,22 +71,17 @@ export function TaskItem({ task, projects, companies, showProject, compact, onUp
       </div>
 
       {open && (
-        <TaskEditor task={task} projects={projects} companies={companies} onUpdate={onUpdate}
+        <TaskEditor task={task} onUpdate={onUpdate}
           onDelete={(id) => { setOpen(false); onDelete(id) }} />
       )}
     </li>
   )
 }
 
-function TaskEditor({ task, projects, companies, onUpdate, onDelete }: Omit<Props, 'showProject'>) {
-  const visible = projects.filter((p) => !p.archived || p.id === task.project_id)
-  const groups = [
-    ...companies.map((c) => ({ key: c.id, label: c.name, items: visible.filter((p) => p.company_id === c.id) })),
-    { key: 'none', label: 'No company', items: visible.filter((p) => !p.company_id) },
-  ].filter((g) => g.items.length)
-
+function TaskEditor({ task, onUpdate, onDelete }: Pick<Props, 'task' | 'onUpdate' | 'onDelete'>) {
   const [title, setTitle] = useState(task.title)
   const [notes, setNotes] = useState(task.notes)
+  const dateRef = useRef<HTMLInputElement>(null)
   useEffect(() => { setTitle(task.title); setNotes(task.notes) }, [task.title, task.notes])
 
   const saveText = () => {
@@ -96,45 +91,58 @@ function TaskEditor({ task, projects, companies, onUpdate, onDelete }: Omit<Prop
     if (Object.keys(patch).length) onUpdate(task.id, patch)
   }
 
+  const today = isoDate()
+  const tomorrow = addDays(1)
+  const custom = task.due_date && task.due_date !== today && task.due_date !== tomorrow ? task.due_date : null
+  const setDue = (d: string | null) => onUpdate(task.id, { due_date: d === task.due_date ? null : d })
+  const openCalendar = () => {
+    const el = dateRef.current
+    if (!el) return
+    try { el.showPicker() } catch { el.focus(); el.click() }
+  }
+
   return (
     <div className="border-t border-line px-3 py-3 space-y-3">
-      <input value={title} onChange={(e) => setTitle(e.target.value)} onBlur={saveText}
-        className="field" aria-label="Title" />
+      <div className="flex items-center gap-2">
+        <input value={title} onChange={(e) => setTitle(e.target.value)} onBlur={saveText}
+          className="field flex-1" aria-label="Title" />
+        <div className="flex shrink-0 items-center gap-1.5" role="radiogroup" aria-label="Priority">
+          {PRIORITIES.slice(0, 3).map((p) => {
+            const on = task.priority === p.value
+            return (
+              <button key={p.value} type="button" role="radio" aria-checked={on} title={p.label}
+                aria-label={`${p.label} priority`}
+                onClick={() => onUpdate(task.id, { priority: (on ? 4 : p.value) as Priority })}
+                className={`size-7 rounded-full transition ${on ? 'ring-2 ring-offset-2 ring-offset-surface' : 'opacity-35 hover:opacity-80'}`}
+                style={{ backgroundColor: p.color, ['--tw-ring-color' as string]: p.color }} />
+            )
+          })}
+        </div>
+      </div>
+
       <textarea value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={saveText}
         rows={3} placeholder="Notes" className="field resize-y" aria-label="Notes" />
 
-      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Priority">
-        {PRIORITIES.map((p) => (
-          <button key={p.value} type="button" role="radio" aria-checked={task.priority === p.value}
-            onClick={() => onUpdate(task.id, { priority: p.value as Priority })}
-            className={`chip ${task.priority === p.value ? 'chip-on' : ''}`}>
-            <span className="size-2 rounded-full" style={{ backgroundColor: p.color }} />{p.label}
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Due date">
+        <button type="button" aria-pressed={task.due_date === today} onClick={() => setDue(today)}
+          className={`chip ${task.due_date === today ? 'chip-on' : ''}`}>Today</button>
+        <button type="button" aria-pressed={task.due_date === tomorrow} onClick={() => setDue(tomorrow)}
+          className={`chip ${task.due_date === tomorrow ? 'chip-on' : ''}`}>Tomorrow</button>
+        <span className="relative">
+          <button type="button" aria-label="Pick a date" aria-pressed={Boolean(custom)} onClick={openCalendar}
+            className={`chip ${custom ? 'chip-on' : ''}`}>
+            <svg viewBox="0 0 20 20" className="size-4" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12.5" rx="2" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M3 8.5h14M7 2.5v4M13 2.5v4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+            {custom && formatDue(custom).label}
           </button>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <label className="text-xs text-muted">Due date
-          <input type="date" value={task.due_date ?? ''}
+          <input ref={dateRef} type="date" tabIndex={-1} aria-hidden="true" value={task.due_date ?? ''}
             onChange={(e) => onUpdate(task.id, { due_date: e.target.value || null })}
-            className="field mt-1" />
-        </label>
-        <label className="text-xs text-muted">Project
-          <select value={task.project_id ?? ''}
-            onChange={(e) => onUpdate(task.id, { project_id: e.target.value || null })}
-            className="field mt-1">
-            <option value="">Inbox</option>
-            {groups.map((g) => (
-              <optgroup key={g.key} label={g.label}>
-                {g.items.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </optgroup>
-            ))}
-          </select>
-        </label>
-      </div>
-
-      <div className="flex justify-end">
-        <button type="button" onClick={() => onDelete(task.id)} className="text-sm text-red-500 hover:text-red-600">
+            className="pointer-events-none absolute inset-0 opacity-0" />
+        </span>
+        {task.due_date && (
+          <button type="button" onClick={() => onUpdate(task.id, { due_date: null })}
+            className="text-xs text-muted hover:text-ink px-1">Clear</button>
+        )}
+        <button type="button" onClick={() => onDelete(task.id)} className="ml-auto text-sm text-red-500 hover:text-red-600">
           Delete task
         </button>
       </div>
