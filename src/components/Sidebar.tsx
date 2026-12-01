@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { projectBrand } from '../lib/color'
 import { isoDate } from '../lib/dates'
 import { PROJECT_COLORS, type Company, type Project, type Task, type View } from '../lib/types'
 
@@ -120,6 +121,9 @@ export function Sidebar({ view, companies, projects, tasks, showTimesheet, onSel
                     {items.map((p) => (
                       <NavItem key={p.id} active={is({ kind: 'project', id: p.id })}
                         onClick={() => onSelect({ kind: 'project', id: p.id })}
+                        icon={projectBrand(p, companies)
+                          ? <span className="inline-block size-2.5 rounded-sm" style={{ backgroundColor: p.color }} />
+                          : <span className="inline-block size-2.5" />}
                         label={p.name} count={openIn(p.id)} />
                     ))}
                     {!items.length && <li className="px-2 py-1 text-xs text-muted">No projects</li>}

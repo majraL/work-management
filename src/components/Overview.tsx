@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { projectBrand } from '../lib/color'
 import { parseQuickAdd } from '../lib/quickAdd'
 import { byPriority } from '../lib/sort'
 import { PRIORITIES, type Company, type Priority, type Project, type View } from '../lib/types'
@@ -109,16 +110,18 @@ function ProjectCard({ ws, project, name, onNavigate }: {
   const items = ws.tasks
     .filter((t) => !t.done && t.project_id === (project?.id ?? null))
     .sort(byPriority)
+  const brand = project ? projectBrand(project, ws.companies) : null
 
   return (
-    <div className="rounded-xl border border-line bg-surface">
-      <div className="flex items-center gap-2 border-b border-line px-3 py-2">
+    <div className="overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="flex items-center gap-2 border-b border-line px-3 py-2"
+        style={brand ? { backgroundColor: brand.bg, color: brand.fg, borderColor: brand.bg } : undefined}>
         <button type="button" disabled={!project}
           onClick={() => project && onNavigate({ kind: 'project', id: project.id })}
-          className="flex-1 truncate text-left text-sm font-semibold text-ink hover:text-accent disabled:hover:text-ink">
+          className={`flex-1 truncate text-left text-sm font-semibold ${brand ? 'hover:underline' : 'text-ink hover:text-accent disabled:hover:text-ink'}`}>
           {name}
         </button>
-        <span className="text-[11px] font-medium uppercase tracking-wide text-muted">To do · {items.length}</span>
+        <span className={`text-[11px] font-medium uppercase tracking-wide ${brand ? '' : 'text-muted'}`}>To do · {items.length}</span>
       </div>
       <div className="space-y-1 p-2">
         {items.length > 0 && (

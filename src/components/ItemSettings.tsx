@@ -37,6 +37,14 @@ export function ItemSettings<T extends Item>({ item, noun, deleteWarning, onUpda
               className={`size-7 rounded-full ring-offset-2 ring-offset-surface ${item.color === c ? 'ring-2 ring-ink' : ''}`}
               style={{ backgroundColor: c }} />
           ))}
+          <label className="inline-flex items-center gap-2 text-xs text-muted">
+            <input type="color" value={/^#[0-9a-f]{6}$/i.test(item.color) ? item.color : '#6366f1'}
+              onChange={(e) => onUpdate(item.id, { color: e.target.value } as Partial<T>)}
+              className="size-7 cursor-pointer rounded-full border border-line bg-transparent p-0" aria-label="Custom color" />
+            <input defaultValue={item.color} key={item.color} maxLength={7} aria-label="Hex color"
+              onBlur={(e) => /^#[0-9a-f]{6}$/i.test(e.target.value) && e.target.value !== item.color && onUpdate(item.id, { color: e.target.value } as Partial<T>)}
+              className="field w-24 py-1 font-mono" />
+          </label>
         </div>
       </div>
 

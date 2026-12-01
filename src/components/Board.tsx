@@ -1,9 +1,11 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { projectBrand } from '../lib/color'
 import { addDays, formatDue, isoDate } from '../lib/dates'
 import { byCompletedDesc, byDueDate, byPriority } from '../lib/sort'
 import type { Task, View } from '../lib/types'
 import type { Workspace } from '../hooks/useWorkspace'
 import { ItemSettings } from './ItemSettings'
+import { ProjectTag } from './ProjectTag'
 import { QuickAdd } from './QuickAdd'
 import { TaskSection } from './TaskSection'
 
@@ -32,7 +34,7 @@ export function Board({ view, ws, onNavigate }: Props) {
   const open = useMemo(() => ws.tasks.filter((t) => !t.done), [ws.tasks])
   const done = useMemo(() => ws.tasks.filter((t) => t.done).sort(byCompletedDesc), [ws.tasks])
 
-  let title = ''
+  let title: ReactNode = ''
   let subtitle: ReactNode = ''
   let dot: string | undefined
   let defaults: { project_id: string | null; due_date: string | null } = { project_id: null, due_date: null }
@@ -107,7 +109,7 @@ export function Board({ view, ws, onNavigate }: Props) {
             <section key={p.id} className="space-y-2">
               <button type="button" onClick={() => onNavigate({ kind: 'project', id: p.id })}
                 className="flex items-center gap-2 text-sm font-semibold text-ink hover:text-accent">
-                {p.name}
+                <ProjectTag project={p} companies={ws.companies} />
                 <span className="text-xs font-normal text-muted">{items.length || ''}</span>
               </button>
               {items.length
@@ -123,12 +125,12 @@ export function Board({ view, ws, onNavigate }: Props) {
       </>
     )
   } else if (view.kind === 'project' && project) {
-    title = project.name
+    title = <ProjectTag project={project} companies={ws.companies} size="lg" />
     subtitle = company
       ? <button type="button" className="hover:text-accent" onClick={() => onNavigate({ kind: 'company', id: company.id })}>{company.name}</button>
       : ''
     if (project.archived) subtitle = <>{subtitle}{company ? ' · ' : ''}Archived</>
-    dot = project.color
+    dot = projectBrand(project, ws.companies) ? undefined : project.color
     defaults = { project_id: project.id, due_date: null }
     const items = open.filter((t) => t.project_id === project.id).sort(byPriority)
     body = (
