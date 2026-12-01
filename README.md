@@ -2,6 +2,8 @@
 
 All my projects in one place. Each project has its own to-do list with priorities, plus a **Today** view to open every morning. Works on desktop (Mac Dock) and phone (home screen), and both stay in sync live.
 
+**Live:** https://work-management-beta-seven.vercel.app (Vercel, auto-deploys from `main`)
+
 **Stack:** React + TypeScript + Vite · Tailwind CSS v4 · Supabase (Postgres, Auth, Realtime) · hosted on Vercel.
 
 ## Features
