@@ -36,7 +36,7 @@ create index if not exists tasks_user_open_idx on public.tasks (user_id, done, d
 create index if not exists tasks_project_idx   on public.tasks (project_id);
 
 create or replace function public.touch_task()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql set search_path = '' as $$
 begin
   new.updated_at := now();
   if new.done and not coalesce(old.done, false) then
@@ -65,7 +65,13 @@ drop policy if exists "own tasks" on public.tasks;
 create policy "own tasks" on public.tasks
   for all to authenticated
   using (user_id = (select auth.uid()))
-  with check (user_id = (select auth.uid()));
+  with check (
+    user_id = (select auth.uid())
+    and (
+      project_id is null
+      or exists (select 1 from public.projects p where p.id = project_id and p.user_id = (select auth.uid()))
+    )
+  );
 
 -- Realtime: phone and desktop update each other live ----------------------
 do $$
