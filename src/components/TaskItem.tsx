@@ -68,6 +68,8 @@ export function TaskItem({ task, projects, companies, showProject, compact, onUp
             </span>
           )}
         </button>
+
+        {!task.done && <PriorityDots task={task} compact={compact} onUpdate={onUpdate} disabled={pending} />}
       </div>
 
       {open && (
@@ -103,22 +105,8 @@ function TaskEditor({ task, onUpdate, onDelete }: Pick<Props, 'task' | 'onUpdate
 
   return (
     <div className="border-t border-line px-3 py-3 space-y-3">
-      <div className="flex items-center gap-2">
-        <input value={title} onChange={(e) => setTitle(e.target.value)} onBlur={saveText}
-          className="field flex-1" aria-label="Title" />
-        <div className="flex shrink-0 items-center gap-1.5" role="radiogroup" aria-label="Priority">
-          {PRIORITIES.slice(0, 3).map((p) => {
-            const on = task.priority === p.value
-            return (
-              <button key={p.value} type="button" role="radio" aria-checked={on} title={p.label}
-                aria-label={`${p.label} priority`}
-                onClick={() => onUpdate(task.id, { priority: (on ? 4 : p.value) as Priority })}
-                className={`size-7 rounded-full transition ${on ? 'ring-2 ring-offset-2 ring-offset-surface' : 'opacity-35 hover:opacity-80'}`}
-                style={{ backgroundColor: p.color, ['--tw-ring-color' as string]: p.color }} />
-            )
-          })}
-        </div>
-      </div>
+      <input value={title} onChange={(e) => setTitle(e.target.value)} onBlur={saveText}
+        className="field" aria-label="Title" />
 
       <textarea value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={saveText}
         rows={3} placeholder="Notes" className="field resize-y" aria-label="Notes" />
@@ -146,6 +134,28 @@ function TaskEditor({ task, onUpdate, onDelete }: Pick<Props, 'task' | 'onUpdate
           Delete task
         </button>
       </div>
+    </div>
+  )
+}
+
+/** Color-only priority picker in the task row; clicking the active color clears it. */
+function PriorityDots({ task, compact, disabled, onUpdate }: {
+  task: Task; compact?: boolean; disabled?: boolean; onUpdate: Props['onUpdate']
+}) {
+  return (
+    <div className={`flex shrink-0 items-center self-center ${compact ? 'gap-1' : 'gap-1.5'}`} role="radiogroup" aria-label="Priority">
+      {PRIORITIES.slice(0, 3).map((p) => {
+        const on = task.priority === p.value
+        return (
+          <button key={p.value} type="button" role="radio" aria-checked={on} disabled={disabled}
+            title={p.label} aria-label={`${p.label} priority`}
+            onClick={() => onUpdate(task.id, { priority: (on ? 4 : p.value) as Priority })}
+            className="grid place-items-center p-0.5">
+            <span className={`block rounded-full transition ${compact ? 'size-4' : 'size-5'} ${on ? 'ring-2 ring-offset-1 ring-offset-surface' : 'opacity-30 hover:opacity-80'}`}
+              style={{ backgroundColor: p.color, ['--tw-ring-color' as string]: p.color }} />
+          </button>
+        )
+      })}
     </div>
   )
 }
