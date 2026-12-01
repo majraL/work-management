@@ -52,7 +52,7 @@ export function TaskItem({ task, projects, companies, showProject, compact, onUp
         </button>
 
         <button type="button" disabled={pending} onClick={() => setOpen(!open)} className="flex-1 min-w-0 text-left">
-          <span className={`block ${compact ? 'text-sm' : 'text-[15px]'} leading-snug break-words ${task.done ? 'line-through text-muted' : 'text-ink'}`}>
+          <span className={`block ${compact ? 'text-sm' : 'text-[0.9375rem]'} leading-snug break-words ${task.done ? 'line-through text-muted' : 'text-ink'}`}>
             {task.title}
           </span>
           {(due || (showProject && project) || task.notes) && (

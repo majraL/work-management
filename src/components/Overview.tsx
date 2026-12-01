@@ -121,7 +121,7 @@ function ProjectCard({ ws, project, name, onNavigate }: {
           className={`flex-1 truncate text-left text-sm font-semibold ${brand ? 'hover:underline' : 'text-ink hover:text-accent disabled:hover:text-ink'}`}>
           {name}
         </button>
-        <span className={`text-[11px] font-medium uppercase tracking-wide ${brand ? '' : 'text-muted'}`}>To do · {items.length}</span>
+        <span className={`text-[0.6875rem] font-medium uppercase tracking-wide ${brand ? '' : 'text-muted'}`}>To do · {items.length}</span>
       </div>
       <div className="space-y-1 p-2">
         {items.length > 0 && (
@@ -157,7 +157,7 @@ function MiniAdd({ ws, project }: { ws: Workspace; project: Project | null }) {
     <form onSubmit={submit}>
       <input value={value} onChange={(e) => setValue(e.target.value)} enterKeyHint="done"
         placeholder="+ Add task" aria-label={`Add task to ${project?.name ?? 'Inbox'}`}
-        className="w-full rounded-md bg-transparent px-2 py-1.5 text-[16px] sm:text-sm text-ink placeholder:text-muted outline-none hover:bg-hover focus:bg-hover" />
+        className="w-full rounded-md bg-transparent px-2 py-1.5 text-base sm:text-sm text-ink placeholder:text-muted outline-none hover:bg-hover focus:bg-hover" />
     </form>
   )
 }
