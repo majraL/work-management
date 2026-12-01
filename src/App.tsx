@@ -1,20 +1,21 @@
 import { useEffect, useState } from 'react'
 import { AuthScreen, SetupScreen } from './components/AuthScreen'
 import { Board } from './components/Board'
+import { Overview } from './components/Overview'
 import { Sidebar } from './components/Sidebar'
 import { useAuth } from './hooks/useAuth'
 import { useWorkspace } from './hooks/useWorkspace'
 import { isConfigured, supabase } from './lib/supabase'
 import type { View } from './lib/types'
 
-const VIEW_KEY = 'wm:view'
+const VIEW_KEY = 'wm:view:v2'
 
 function loadView(): View {
   try {
     const raw = localStorage.getItem(VIEW_KEY)
     if (raw) return JSON.parse(raw) as View
   } catch { /* storage unavailable */ }
-  return { kind: 'today' }
+  return { kind: 'overview' }
 }
 
 export default function App() {
@@ -39,7 +40,7 @@ function Workspace({ userId }: { userId: string }) {
     const gone = (view.kind === 'project' && !ws.projects.some((p) => p.id === view.id))
       || (view.kind === 'company' && !ws.companies.some((c) => c.id === view.id))
     if (!ws.loading && gone) {
-      setView({ kind: 'today' })
+      setView({ kind: 'overview' })
     }
   }, [ws.loading, ws.projects, ws.companies, view])
 
@@ -81,7 +82,9 @@ function Workspace({ userId }: { userId: string }) {
             <button type="button" onClick={ws.clearError} aria-label="Dismiss">✕</button>
           </div>
         )}
-        <Board key={JSON.stringify(view)} view={view} ws={ws} onNavigate={select} />
+        {view.kind === 'overview'
+          ? <Overview ws={ws} onNavigate={select} />
+          : <Board key={JSON.stringify(view)} view={view} ws={ws} onNavigate={select} />}
       </main>
     </div>
   )

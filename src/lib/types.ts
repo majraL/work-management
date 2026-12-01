@@ -35,6 +35,7 @@ export type NewTask = Pick<Task, 'title' | 'project_id' | 'priority' | 'due_date
 
 /** Which list is on screen. */
 export type View =
+  | { kind: 'overview' }
   | { kind: 'today' }
   | { kind: 'upcoming' }
   | { kind: 'inbox' }
@@ -43,8 +44,8 @@ export type View =
 
 export const PRIORITIES: { value: Priority; label: string; color: string }[] = [
   { value: 1, label: 'High', color: '#ef4444' },
-  { value: 2, label: 'Medium', color: '#f59e0b' },
-  { value: 3, label: 'Low', color: '#3b82f6' },
+  { value: 2, label: 'Medium', color: '#eab308' },
+  { value: 3, label: 'Low', color: '#22c55e' },
   { value: 4, label: 'None', color: '#94a3b8' },
 ]
 

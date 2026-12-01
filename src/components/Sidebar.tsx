@@ -72,6 +72,7 @@ export function Sidebar({ view, companies, projects, tasks, onSelect, onAddCompa
       </div>
 
       <ul className="space-y-0.5">
+        <NavItem active={is({ kind: 'overview' })} onClick={() => onSelect({ kind: 'overview' })} icon="▤" label="Overview" />
         <NavItem active={is({ kind: 'today' })} onClick={() => onSelect({ kind: 'today' })} icon="☀" label="Today" count={counts.today} />
         <NavItem active={is({ kind: 'upcoming' })} onClick={() => onSelect({ kind: 'upcoming' })} icon="▦" label="Upcoming" count={counts.upcoming} />
         <NavItem active={is({ kind: 'inbox' })} onClick={() => onSelect({ kind: 'inbox' })} icon="⇩" label="Inbox" count={counts.inbox} />

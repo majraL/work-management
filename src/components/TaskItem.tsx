@@ -7,6 +7,8 @@ interface Props {
   projects: Project[]
   companies: Company[]
   showProject: boolean
+  /** Tighter row for the Overview cards. */
+  compact?: boolean
   onUpdate: (id: string, patch: Partial<Task>) => void
   onDelete: (id: string) => void
 }
@@ -18,7 +20,7 @@ const TONE: Record<string, string> = {
   later: 'text-muted',
 }
 
-export function TaskItem({ task, projects, companies, showProject, onUpdate, onDelete }: Props) {
+export function TaskItem({ task, projects, companies, showProject, compact, onUpdate, onDelete }: Props) {
   const [open, setOpen] = useState(false)
   const project = projects.find((p) => p.id === task.project_id)
   const company = project && companies.find((c) => c.id === project.company_id)
@@ -27,21 +29,30 @@ export function TaskItem({ task, projects, companies, showProject, onUpdate, onD
   const pending = task.id.startsWith('temp-')
 
   return (
-    <li className={`group rounded-xl border border-line bg-surface transition ${pending ? 'opacity-60' : ''}`}>
-      <div className="flex items-start gap-3 px-3 py-2.5">
+    <li
+      className={`group overflow-hidden border-solid transition ${compact ? 'rounded-md' : 'rounded-xl border border-line'} ${pending ? 'opacity-60' : ''}`}
+      style={{
+        borderLeftWidth: 4,
+        borderLeftColor: task.done ? 'var(--color-line)' : prio.color,
+        backgroundColor: task.done || task.priority === 4
+          ? 'var(--color-surface)'
+          : `color-mix(in srgb, ${prio.color} ${compact ? 12 : 8}%, var(--color-surface))`,
+      }}
+    >
+      <div className={`flex items-start ${compact ? 'gap-2 px-2 py-1.5' : 'gap-3 px-3 py-2.5'}`}>
         <button
           type="button"
           aria-label={task.done ? 'Mark as not done' : 'Mark as done'}
           disabled={pending}
           onClick={() => onUpdate(task.id, { done: !task.done })}
-          className="mt-0.5 size-5 shrink-0 rounded-full border-2 grid place-items-center transition"
+          className={`${compact ? 'mt-px size-4' : 'mt-0.5 size-5'} shrink-0 rounded-full border-2 grid place-items-center transition`}
           style={{ borderColor: prio.color, backgroundColor: task.done ? prio.color : 'transparent' }}
         >
           {task.done && <svg viewBox="0 0 12 12" className="size-3 text-white"><path d="M2.5 6.5l2.2 2.2 4.8-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}
         </button>
 
         <button type="button" disabled={pending} onClick={() => setOpen(!open)} className="flex-1 min-w-0 text-left">
-          <span className={`block text-[15px] leading-snug break-words ${task.done ? 'line-through text-muted' : 'text-ink'}`}>
+          <span className={`block ${compact ? 'text-sm' : 'text-[15px]'} leading-snug break-words ${task.done ? 'line-through text-muted' : 'text-ink'}`}>
             {task.title}
           </span>
           {(due || (showProject && project) || task.notes) && (

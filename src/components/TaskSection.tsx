@@ -8,6 +8,7 @@ interface Props {
   projects: Project[]
   companies: Company[]
   showProject: boolean
+  compact?: boolean
   collapsible?: boolean
   tone?: 'default' | 'danger'
   onUpdate: (id: string, patch: Partial<Task>) => void

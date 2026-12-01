@@ -93,7 +93,7 @@ export function Board({ view, ws, onNavigate }: Props) {
         {editing && (
           <ItemSettings item={company} noun="company" onUpdate={ws.updateCompany} onClose={() => setEditing(false)}
             deleteWarning="Delete company, all its projects and their tasks?"
-            onDelete={(id) => { ws.deleteCompany(id); setEditing(false); onNavigate({ kind: 'today' }) }} />
+            onDelete={(id) => { ws.deleteCompany(id); setEditing(false); onNavigate({ kind: 'overview' }) }} />
         )}
         {projects.map((p) => {
           const items = open.filter((t) => t.project_id === p.id).sort(byPriority)
@@ -130,7 +130,7 @@ export function Board({ view, ws, onNavigate }: Props) {
         {editing && (
           <ItemSettings item={project} noun="project" onUpdate={ws.updateProject} onClose={() => setEditing(false)}
             deleteWarning="Delete project and all its tasks?"
-            onDelete={(id) => { ws.deleteProject(id); setEditing(false); onNavigate(company ? { kind: 'company', id: company.id } : { kind: 'today' }) }}>
+            onDelete={(id) => { ws.deleteProject(id); setEditing(false); onNavigate(company ? { kind: 'company', id: company.id } : { kind: 'overview' }) }}>
             <label className="block text-xs text-muted">Company
               <select value={project.company_id ?? ''} className="field mt-1"
                 onChange={(e) => ws.updateProject(project.id, { company_id: e.target.value || null })}>
