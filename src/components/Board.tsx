@@ -82,7 +82,7 @@ export function Board({ view, ws, onNavigate }: Props) {
       <>
         {!items.length && <Empty text="Inbox is empty." />}
         <SortableTaskList tasks={items} onReorder={ws.reorderTasks} className="space-y-2" showProject={false} {...common} />
-        <TaskSection title="Completed" tasks={done.filter((t) => !t.project_id)} showProject={false} collapsible {...common} />
+        <TaskSection title="History" tasks={done.filter((t) => !t.project_id)} showProject={false} collapsible {...common} />
       </>
     )
   } else if (view.kind === 'company' && company) {
@@ -124,6 +124,8 @@ export function Board({ view, ws, onNavigate }: Props) {
             </section>
           )
         })}
+        <TaskSection title="History" collapsible showProject
+          tasks={done.filter((t) => projects.some((p) => p.id === t.project_id))} {...common} />
         <AddProject onAdd={async (name) => {
           const p = await ws.addProject(name, company.color, company.id)
           if (p) onNavigate({ kind: 'project', id: p.id })
@@ -157,7 +159,7 @@ export function Board({ view, ws, onNavigate }: Props) {
         )}
         {!items.length && <Empty text="No open tasks in this project." />}
         <SortableTaskList tasks={items} onReorder={ws.reorderTasks} className="space-y-2" showProject={false} {...common} />
-        <TaskSection title="Completed" tasks={done.filter((t) => t.project_id === project.id)} showProject={false} collapsible {...common} />
+        <TaskSection title="History" tasks={done.filter((t) => t.project_id === project.id)} showProject={false} collapsible {...common} />
       </>
     )
   } else {

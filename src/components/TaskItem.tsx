@@ -50,24 +50,14 @@ export function TaskItem({ task, projects, companies, showProject, compact, sort
     >
       <div className={`flex items-start ${compact ? 'gap-2 px-2 py-1.5' : 'gap-3 px-3 py-2.5'} ${sortable && !open ? 'touch-manipulation cursor-grab active:cursor-grabbing' : ''}`}
         {...(sortable && !open ? sortable.handle : {})}>
-        <button
-          type="button"
-          aria-label={task.done ? 'Mark as not done' : 'Mark as done'}
-          disabled={pending}
-          onClick={() => onUpdate(task.id, { done: !task.done })}
-          className={`${compact ? 'mt-px size-4' : 'mt-0.5 size-5'} shrink-0 rounded-full border-2 grid place-items-center transition`}
-          style={{ borderColor: prio.color, backgroundColor: task.done ? prio.color : 'transparent' }}
-        >
-          {task.done && <svg viewBox="0 0 12 12" className="size-3 text-white"><path d="M2.5 6.5l2.2 2.2 4.8-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}
-        </button>
-
         {open ? (
           <div className="flex-1 min-w-0">
             <TitleInput task={task} onUpdate={onUpdate} onDone={() => setOpen(false)}
               className={`${compact ? 'text-sm' : 'text-[0.9375rem]'} leading-snug`} />
-          {(due || (showProject && project) || task.notes) && (
+          {(due || (showProject && project) || task.notes || task.done) && (
             <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
               {due && !task.done && <span className={TONE[due.tone]}>{due.label}</span>}
+              {task.done && task.completed_at && <span className="text-muted">✓ {doneLabel(task.completed_at)}</span>}
               {showProject && project && (
                 <span className="inline-flex items-center gap-1 text-muted">
                   <span className="size-2 rounded-full" style={{ backgroundColor: project.color }} />
@@ -83,9 +73,10 @@ export function TaskItem({ task, projects, companies, showProject, compact, sort
             <span className={`block ${compact ? 'text-sm' : 'text-[0.9375rem]'} leading-snug break-words ${task.done ? 'line-through text-muted' : 'text-ink'}`}>
               {task.title}
             </span>
-          {(due || (showProject && project) || task.notes) && (
+          {(due || (showProject && project) || task.notes || task.done) && (
             <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
               {due && !task.done && <span className={TONE[due.tone]}>{due.label}</span>}
+              {task.done && task.completed_at && <span className="text-muted">✓ {doneLabel(task.completed_at)}</span>}
               {showProject && project && (
                 <span className="inline-flex items-center gap-1 text-muted">
                   <span className="size-2 rounded-full" style={{ backgroundColor: project.color }} />
@@ -99,6 +90,7 @@ export function TaskItem({ task, projects, companies, showProject, compact, sort
         )}
 
         {!task.done && <PriorityDots task={task} compact={compact} onUpdate={onUpdate} disabled={pending} />}
+        <DoneButton task={task} compact={compact} disabled={pending} onUpdate={onUpdate} />
       </div>
 
       {open && (
@@ -197,4 +189,35 @@ function TitleInput({ task, onUpdate, onDone, className }: {
       aria-label="Task title"
       className={`block w-full rounded bg-transparent text-ink outline-none border-b border-dashed border-line focus:border-accent ${className} max-sm:text-base`} />
   )
+}
+
+/** ✓ sends the task to History; in History the same spot restores it. */
+function DoneButton({ task, compact, disabled, onUpdate }: {
+  task: Task; compact?: boolean; disabled?: boolean; onUpdate: Props['onUpdate']
+}) {
+  const size = compact ? 'size-6' : 'size-7'
+  if (task.done) {
+    return (
+      <button type="button" disabled={disabled} title="Restore" aria-label="Restore task"
+        onClick={() => onUpdate(task.id, { done: false })}
+        className={`${size} shrink-0 self-center grid place-items-center rounded-full text-muted hover:bg-hover hover:text-ink transition`}>
+        <svg viewBox="0 0 20 20" className="size-4" aria-hidden="true"><path d="M4 9a6 6 0 1 1 1.8 4.3M4 4v5h5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </button>
+    )
+  }
+  return (
+    <button type="button" disabled={disabled} title="Done → History" aria-label="Mark as done"
+      onClick={() => onUpdate(task.id, { done: true })}
+      className={`${size} shrink-0 self-center grid place-items-center rounded-full border-2 border-line text-muted transition hover:border-emerald-500 hover:bg-emerald-500 hover:text-white`}>
+      <svg viewBox="0 0 12 12" className="size-3" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+    </button>
+  )
+}
+
+function doneLabel(completedAt: string): string {
+  const d = new Date(completedAt)
+  const day = isoDate(d)
+  if (day === isoDate()) return 'Today'
+  if (day === addDays(-1)) return 'Yesterday'
+  return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })
 }
