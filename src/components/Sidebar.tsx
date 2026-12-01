@@ -7,6 +7,7 @@ interface Props {
   companies: Company[]
   projects: Project[]
   tasks: Task[]
+  showTimesheet: boolean
   onSelect: (view: View) => void
   onAddCompany: (name: string, color: string) => Promise<Company | null>
   onSignOut: () => void
@@ -18,7 +19,7 @@ function loadExpanded(): Record<string, boolean> {
   try { return JSON.parse(localStorage.getItem(EXPANDED_KEY) ?? '{}') } catch { return {} }
 }
 
-export function Sidebar({ view, companies, projects, tasks, onSelect, onAddCompany, onSignOut }: Props) {
+export function Sidebar({ view, companies, projects, tasks, showTimesheet, onSelect, onAddCompany, onSignOut }: Props) {
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
   const [showArchived, setShowArchived] = useState(false)
@@ -76,6 +77,7 @@ export function Sidebar({ view, companies, projects, tasks, onSelect, onAddCompa
         <NavItem active={is({ kind: 'today' })} onClick={() => onSelect({ kind: 'today' })} icon="☀" label="Today" count={counts.today} />
         <NavItem active={is({ kind: 'upcoming' })} onClick={() => onSelect({ kind: 'upcoming' })} icon="▦" label="Upcoming" count={counts.upcoming} />
         <NavItem active={is({ kind: 'inbox' })} onClick={() => onSelect({ kind: 'inbox' })} icon="⇩" label="Inbox" count={counts.inbox} />
+        {showTimesheet && <NavItem active={is({ kind: 'timesheet' })} onClick={() => onSelect({ kind: 'timesheet' })} icon="◷" label="Timesheet" />}
       </ul>
 
       <div className="space-y-1 min-h-0 flex-1 overflow-y-auto -mx-1 px-1">

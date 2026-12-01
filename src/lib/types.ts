@@ -4,6 +4,8 @@ export interface Company {
   id: string
   name: string
   color: string
+  /** Ask for a work log (date · hours · description) when a task is done. */
+  track_time: boolean
   position: number
   archived: boolean
   created_at: string
@@ -31,6 +33,18 @@ export interface Task {
   created_at: string
 }
 
+export interface TimeEntry {
+  id: string
+  project_id: string
+  task_id: string | null
+  work_date: string
+  hours: number
+  description: string
+  created_at: string
+}
+
+export type NewTimeEntry = Pick<TimeEntry, 'project_id' | 'task_id' | 'work_date' | 'hours' | 'description'>
+
 export type NewTask = Pick<Task, 'title' | 'project_id' | 'priority' | 'due_date'>
 
 /** Which list is on screen. */
@@ -39,6 +53,7 @@ export type View =
   | { kind: 'today' }
   | { kind: 'upcoming' }
   | { kind: 'inbox' }
+  | { kind: 'timesheet' }
   | { kind: 'company'; id: string }
   | { kind: 'project'; id: string }
 

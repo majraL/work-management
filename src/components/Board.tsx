@@ -93,7 +93,13 @@ export function Board({ view, ws, onNavigate }: Props) {
         {editing && (
           <ItemSettings item={company} noun="company" onUpdate={ws.updateCompany} onClose={() => setEditing(false)}
             deleteWarning="Delete company, all its projects and their tasks?"
-            onDelete={(id) => { ws.deleteCompany(id); setEditing(false); onNavigate({ kind: 'overview' }) }} />
+            onDelete={(id) => { ws.deleteCompany(id); setEditing(false); onNavigate({ kind: 'overview' }) }}>
+            <label className="flex items-center gap-2 text-sm text-ink cursor-pointer">
+              <input type="checkbox" checked={company.track_time} className="accent-[var(--color-accent)]"
+                onChange={(e) => ws.updateCompany(company.id, { track_time: e.target.checked })} />
+              Track hours — ask for a work log (day · hours · description) when a task is done
+            </label>
+          </ItemSettings>
         )}
         {projects.map((p) => {
           const items = open.filter((t) => t.project_id === p.id).sort(byPriority)

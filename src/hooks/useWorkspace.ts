@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import type { Company, NewTask, Project, Task } from '../lib/types'
+import { addDays } from '../lib/dates'
+import type { Company, NewTask, NewTimeEntry, Project, Task, TimeEntry } from '../lib/types'
 
 const DONE_HISTORY_LIMIT = 200
+const TIME_HISTORY_DAYS = 120
 
 /**
  * Loads projects + tasks for the signed-in user and keeps them in sync
@@ -13,21 +15,25 @@ export function useWorkspace(userId: string) {
   const [companies, setCompanies] = useState<Company[]>([])
   const [projects, setProjects] = useState<Project[]>([])
   const [tasks, setTasks] = useState<Task[]>([])
+  const [entries, setEntries] = useState<TimeEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const reloadTimer = useRef<number | undefined>(undefined)
 
   const load = useCallback(async () => {
-    const [c, p, open, done] = await Promise.all([
+    const [c, p, open, done, te] = await Promise.all([
       supabase.from('companies').select('*').order('position').order('created_at'),
       supabase.from('projects').select('*').order('position').order('created_at'),
       supabase.from('tasks').select('*').eq('done', false),
       supabase.from('tasks').select('*').eq('done', true)
         .order('completed_at', { ascending: false }).limit(DONE_HISTORY_LIMIT),
+      supabase.from('time_entries').select('*').gte('work_date', addDays(-TIME_HISTORY_DAYS))
+        .order('work_date', { ascending: false }).order('created_at', { ascending: false }),
     ])
-    const err = c.error ?? p.error ?? open.error ?? done.error
+    const err = c.error ?? p.error ?? open.error ?? done.error ?? te.error
     if (err) { setError(err.message); setLoading(false); return }
     setCompanies(c.data as Company[])
+    setEntries((te.data as TimeEntry[]).map((e) => ({ ...e, hours: Number(e.hours) })))
     setProjects(p.data as Project[])
     setTasks([...(open.data as Task[]), ...(done.data as Task[])])
     setError(null)
@@ -47,6 +53,7 @@ export function useWorkspace(userId: string) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks', filter: `user_id=eq.${userId}` }, scheduleReload)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'projects', filter: `user_id=eq.${userId}` }, scheduleReload)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'companies', filter: `user_id=eq.${userId}` }, scheduleReload)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'time_entries', filter: `user_id=eq.${userId}` }, scheduleReload)
       .subscribe()
 
     // Phones suspend background tabs; refresh when the app comes back.
@@ -137,7 +144,27 @@ export function useWorkspace(userId: string) {
     if (error) fail(error.message)
   }, [projects, fail])
 
+  // ---- time entries -------------------------------------------------------
+  const addEntry = useCallback(async (input: NewTimeEntry) => {
+    const { data, error } = await supabase.from('time_entries').insert(input).select().single()
+    if (error) { fail(error.message); return }
+    setEntries((es) => [{ ...(data as TimeEntry), hours: Number(data.hours) }, ...es])
+  }, [fail])
+
+  const updateEntry = useCallback(async (id: string, patch: Partial<TimeEntry>) => {
+    setEntries((es) => es.map((e) => (e.id === id ? { ...e, ...patch } : e)))
+    const { error } = await supabase.from('time_entries').update(patch).eq('id', id)
+    if (error) fail(error.message)
+  }, [fail])
+
+  const deleteEntry = useCallback(async (id: string) => {
+    setEntries((es) => es.filter((e) => e.id !== id))
+    const { error } = await supabase.from('time_entries').delete().eq('id', id)
+    if (error) fail(error.message)
+  }, [fail])
+
   return {
+    entries, addEntry, updateEntry, deleteEntry,
     companies, addCompany, updateCompany, deleteCompany,
     projects, tasks, loading, error, clearError: () => setError(null),
     addTask, updateTask, deleteTask, addProject, updateProject, deleteProject,

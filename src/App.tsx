@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AuthScreen, SetupScreen } from './components/AuthScreen'
 import { Board } from './components/Board'
+import { LogWorkDialog, type LogWorkDraft } from './components/LogWorkDialog'
 import { Overview } from './components/Overview'
 import { Sidebar } from './components/Sidebar'
+import { Timesheet } from './components/Timesheet'
 import { useAuth } from './hooks/useAuth'
 import { useWorkspace } from './hooks/useWorkspace'
 import { isConfigured, supabase } from './lib/supabase'
-import type { View } from './lib/types'
+import type { Task, View } from './lib/types'
 
 const VIEW_KEY = 'wm:view:v2'
 
@@ -27,7 +29,28 @@ export default function App() {
 }
 
 function Workspace({ userId }: { userId: string }) {
-  const ws = useWorkspace(userId)
+  const base = useWorkspace(userId)
+  const [logDraft, setLogDraft] = useState<LogWorkDraft | null>(null)
+
+  // Finishing a task in a company that tracks hours opens the work-log dialog.
+  const updateTask = useCallback((id: string, patch: Partial<Task>) => {
+    const saving = base.updateTask(id, patch)
+    if (patch.done !== true) return saving
+    const task = base.tasks.find((t) => t.id === id)
+    const project = task && base.projects.find((p) => p.id === task.project_id)
+    const company = project && base.companies.find((c) => c.id === project.company_id)
+    if (task && project && company?.track_time) {
+      setLogDraft({ task_id: task.id, project_id: project.id, heading: task.title, description: task.title })
+    }
+    return saving
+  }, [base])
+  const ws = useMemo(() => ({ ...base, updateTask }), [base, updateTask])
+
+  const logProjects = useMemo(() => {
+    if (!logDraft) return []
+    const project = ws.projects.find((p) => p.id === logDraft.project_id)
+    return ws.projects.filter((p) => p.company_id === project?.company_id && (!p.archived || p.id === logDraft.project_id))
+  }, [logDraft, ws.projects])
   const [view, setView] = useState<View>(loadView)
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -47,7 +70,7 @@ function Workspace({ userId }: { userId: string }) {
   const select = (v: View) => { setView(v); setMenuOpen(false) }
 
   const sidebar = (
-    <Sidebar view={view} companies={ws.companies} projects={ws.projects} tasks={ws.tasks} onSelect={select}
+    <Sidebar view={view} companies={ws.companies} showTimesheet={ws.companies.some((c) => c.track_time)} projects={ws.projects} tasks={ws.tasks} onSelect={select}
       onAddCompany={ws.addCompany} onSignOut={() => supabase.auth.signOut()} />
   )
 
@@ -84,8 +107,16 @@ function Workspace({ userId }: { userId: string }) {
         )}
         {view.kind === 'overview'
           ? <Overview ws={ws} onNavigate={select} />
-          : <Board key={JSON.stringify(view)} view={view} ws={ws} onNavigate={select} />}
+          : view.kind === 'timesheet'
+            ? <Timesheet ws={ws} onLog={setLogDraft} />
+            : <Board key={JSON.stringify(view)} view={view} ws={ws} onNavigate={select} />}
       </main>
+
+      {logDraft && (
+        <LogWorkDialog draft={logDraft} projects={logProjects} companies={ws.companies}
+          onClose={() => setLogDraft(null)}
+          onSave={(entry, entryId) => (entryId ? ws.updateEntry(entryId, entry) : ws.addEntry(entry))} />
+      )}
     </div>
   )
 }

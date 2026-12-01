@@ -15,6 +15,7 @@ All my projects in one place. Each project has its own to-do list with prioritie
   - `!1` `!2` `!3` sets the priority (high / medium / low)
   - `#agropool` → project by name, `#netiva/agropool` → company/project, `#netiva` → that company's first project
   - `today` / `tomorrow` (`danas` / `sutra`) or `@2026-12-24` sets the due date
+- **Time tracking** (per company, on for Netiva): finishing a task asks for *day · hours · description*; **Timesheet** lists it per day with copy buttons (`01.12.2026 - 1.5h - …`) for pasting into an hours app
 - **Live sync** between devices (Supabase Realtime), refreshed when the app comes back to the foreground
 - Installable as an app (PWA manifest + icons), light/dark mode
 
