@@ -3,7 +3,7 @@ import { AuthScreen, SetupScreen } from './components/AuthScreen'
 import { Board } from './components/Board'
 import { LogWorkDialog, type LogWorkDraft } from './components/LogWorkDialog'
 import { Overview } from './components/Overview'
-import { Sidebar } from './components/Sidebar'
+import { Sidebar, SidebarIcon } from './components/Sidebar'
 import { Timesheet } from './components/Timesheet'
 import { useAuth } from './hooks/useAuth'
 import { useWorkspace } from './hooks/useWorkspace'
@@ -11,6 +11,7 @@ import { isConfigured, supabase } from './lib/supabase'
 import type { Task, View } from './lib/types'
 
 const VIEW_KEY = 'wm:view:v2'
+const COLLAPSED_KEY = 'wm:sidebar-collapsed'
 
 function loadView(): View {
   try {
@@ -69,17 +70,33 @@ function Workspace({ userId }: { userId: string }) {
 
   const select = (v: View) => { setView(v); setMenuOpen(false) }
 
-  const sidebar = (
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return localStorage.getItem(COLLAPSED_KEY) === '1' } catch { return false }
+  })
+  useEffect(() => {
+    try { localStorage.setItem(COLLAPSED_KEY, collapsed ? '1' : '0') } catch { /* ignore */ }
+  }, [collapsed])
+
+  const sidebar = (onCollapse?: () => void) => (
     <Sidebar view={view} companies={ws.companies} showTimesheet={ws.companies.some((c) => c.track_time)} projects={ws.projects} tasks={ws.tasks} onSelect={select}
-      onAddCompany={ws.addCompany} onSignOut={() => supabase.auth.signOut()} />
+      onAddCompany={ws.addCompany} onSignOut={() => supabase.auth.signOut()} onCollapse={onCollapse} />
   )
 
   return (
     <div className="min-h-dvh bg-canvas md:flex">
-      {/* Desktop sidebar */}
-      <aside className="hidden md:block w-64 shrink-0 border-r border-line bg-panel h-dvh sticky top-0">
-        {sidebar}
-      </aside>
+      {/* Desktop sidebar — collapses to a thin rail */}
+      {collapsed ? (
+        <aside className="hidden md:flex w-12 shrink-0 flex-col items-center border-r border-line bg-panel h-dvh sticky top-0 py-4">
+          <button type="button" aria-label="Expand sidebar" title="Expand sidebar" onClick={() => setCollapsed(false)}
+            className="size-8 rounded-md grid place-items-center text-muted hover:bg-hover hover:text-ink">
+            <SidebarIcon />
+          </button>
+        </aside>
+      ) : (
+        <aside className="hidden md:block w-64 shrink-0 border-r border-line bg-panel h-dvh sticky top-0">
+          {sidebar(() => setCollapsed(true))}
+        </aside>
+      )}
 
       {/* Mobile top bar + drawer */}
       <div className="md:hidden sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-panel/90 backdrop-blur px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
@@ -93,7 +110,7 @@ function Workspace({ userId }: { userId: string }) {
         <div className="md:hidden fixed inset-0 z-30">
           <div className="absolute inset-0 bg-black/40" onClick={() => setMenuOpen(false)} />
           <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-panel shadow-xl pt-[env(safe-area-inset-top)]">
-            {sidebar}
+            {sidebar()}
           </aside>
         </div>
       )}

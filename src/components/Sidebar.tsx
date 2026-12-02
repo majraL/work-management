@@ -12,6 +12,8 @@ interface Props {
   onSelect: (view: View) => void
   onAddCompany: (name: string, color: string) => Promise<Company | null>
   onSignOut: () => void
+  /** Desktop only: hide the sidebar down to a thin rail. */
+  onCollapse?: () => void
 }
 
 const EXPANDED_KEY = 'wm:expanded'
@@ -20,7 +22,7 @@ function loadExpanded(): Record<string, boolean> {
   try { return JSON.parse(localStorage.getItem(EXPANDED_KEY) ?? '{}') } catch { return {} }
 }
 
-export function Sidebar({ view, companies, projects, tasks, showTimesheet, onSelect, onAddCompany, onSignOut }: Props) {
+export function Sidebar({ view, companies, projects, tasks, showTimesheet, onSelect, onAddCompany, onSignOut, onCollapse }: Props) {
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
   const [showArchived, setShowArchived] = useState(false)
@@ -70,7 +72,13 @@ export function Sidebar({ view, companies, projects, tasks, showTimesheet, onSel
     <nav className="flex h-full flex-col gap-6 p-4 text-sm">
       <div className="flex items-center gap-2 px-2">
         <div className="size-7 rounded-lg bg-accent grid place-items-center text-white text-sm font-semibold">W</div>
-        <span className="font-semibold text-ink">Work Management</span>
+        <span className="flex-1 truncate font-semibold text-ink">Work Management</span>
+        {onCollapse && (
+          <button type="button" aria-label="Collapse sidebar" title="Collapse sidebar" onClick={onCollapse}
+            className="size-7 -mr-1 rounded-md grid place-items-center text-muted hover:bg-hover hover:text-ink">
+            <SidebarIcon />
+          </button>
+        )}
       </div>
 
       <ul className="space-y-0.5">
@@ -178,6 +186,15 @@ export function Sidebar({ view, companies, projects, tasks, showTimesheet, onSel
 
       <button type="button" onClick={onSignOut} className="px-2 text-left text-xs text-muted hover:text-ink">Sign out</button>
     </nav>
+  )
+}
+
+export function SidebarIcon() {
+  return (
+    <svg viewBox="0 0 20 20" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.6">
+      <rect x="2.5" y="3.5" width="15" height="13" rx="2" />
+      <path d="M7.5 3.5v13" />
+    </svg>
   )
 }
 

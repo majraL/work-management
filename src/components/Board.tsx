@@ -114,6 +114,16 @@ export function Board({ view, ws, onNavigate }: Props) {
                   ws.updateCompany(company.id, { claude_project_url: v || null })
                 }} />
             </label>
+            <label className="block text-xs text-muted">Mail check (Claude scheduled task — the ✉ button next to the title opens it)
+              <input type="url" defaultValue={company.mail_check_url ?? ''} key={company.mail_check_url ?? ''}
+                placeholder="https://claude.ai/code/…" className="field mt-1"
+                onBlur={(e) => {
+                  const v = e.target.value.trim()
+                  if (v === (company.mail_check_url ?? '')) return
+                  if (v && !/^https:\/\/claude\.ai\//.test(v)) { e.target.value = company.mail_check_url ?? ''; return }
+                  ws.updateCompany(company.id, { mail_check_url: v || null })
+                }} />
+            </label>
           </ItemSettings>
         )}
         {projects.map((p) => {
@@ -178,13 +188,26 @@ export function Board({ view, ws, onNavigate }: Props) {
   }
 
   const editable = view.kind === 'company' || view.kind === 'project'
+  const mailUrl = view.kind === 'company' && found ? company?.mail_check_url : null
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-5 px-4 py-6 sm:px-8 sm:py-10">
       <header className="flex items-start gap-3">
         {dot && <span className="mt-2.5 size-3 rounded-full shrink-0" style={{ backgroundColor: dot }} />}
         <div className="flex-1 min-w-0">
-          <h1 className="text-2xl font-semibold text-ink truncate">{title}</h1>
+          <div className="flex items-center gap-2 min-w-0">
+            <h1 className="text-2xl font-semibold text-ink truncate">{title}</h1>
+            {mailUrl && (
+              <a href={mailUrl} target="_blank" rel="noopener noreferrer"
+                title="Check mail now (opens the scheduled task — press Run now)" aria-label="Check mail now"
+                className="size-9 shrink-0 rounded-lg grid place-items-center text-muted hover:bg-hover hover:text-accent">
+                <svg viewBox="0 0 20 20" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+                  <rect x="2.5" y="4.5" width="15" height="11" rx="2" />
+                  <path d="m3 5.5 7 5.5 7-5.5" strokeLinecap="round" />
+                </svg>
+              </a>
+            )}
+          </div>
           {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
         </div>
         {headerExtra && <div className="self-center">{headerExtra}</div>}
