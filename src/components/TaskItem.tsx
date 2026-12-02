@@ -55,7 +55,7 @@ export function TaskItem({ task, projects, companies, showProject, compact, sort
           <div className="flex-1 min-w-0">
             <TitleInput task={task} onUpdate={onUpdate} onDone={() => setOpen(false)}
               className={`${compact ? 'text-sm' : 'text-[0.9375rem]'} leading-snug`} />
-          {(due || (showProject && project) || task.notes || task.done || task.delegated_at) && (
+          {(due || (showProject && project) || task.notes || task.done || task.delegated_at || task.source === 'email') && (
             <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
               {due && !task.done && <span className={TONE[due.tone]}>{due.label}</span>}
               {task.done && task.completed_at && <span className="text-muted">✓ {doneLabel(task.completed_at)}</span>}
@@ -65,6 +65,7 @@ export function TaskItem({ task, projects, companies, showProject, compact, sort
                   {company ? <>{company.name}<span className="opacity-50">/</span>{project.name}</> : project.name}
                 </span>
               )}
+              {task.source === 'email' && <span className="text-muted" title="Created from an email">✉ mail</span>}
               {task.delegated_at && !task.done && <span className="font-medium text-accent">→ Claude</span>}
               {task.notes && <span className="text-muted">≡ note</span>}
             </span>
@@ -75,7 +76,7 @@ export function TaskItem({ task, projects, companies, showProject, compact, sort
             <span className={`block ${compact ? 'text-sm' : 'text-[0.9375rem]'} leading-snug break-words ${task.done ? 'line-through text-muted' : 'text-ink'}`}>
               {task.title}
             </span>
-          {(due || (showProject && project) || task.notes || task.done || task.delegated_at) && (
+          {(due || (showProject && project) || task.notes || task.done || task.delegated_at || task.source === 'email') && (
             <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
               {due && !task.done && <span className={TONE[due.tone]}>{due.label}</span>}
               {task.done && task.completed_at && <span className="text-muted">✓ {doneLabel(task.completed_at)}</span>}
@@ -85,6 +86,7 @@ export function TaskItem({ task, projects, companies, showProject, compact, sort
                   {company ? <>{company.name}<span className="opacity-50">/</span>{project.name}</> : project.name}
                 </span>
               )}
+              {task.source === 'email' && <span className="text-muted" title="Created from an email">✉ mail</span>}
               {task.delegated_at && !task.done && <span className="font-medium text-accent">→ Claude</span>}
               {task.notes && <span className="text-muted">≡ note</span>}
             </span>

@@ -4,6 +4,7 @@ import { parseQuickAdd } from '../lib/quickAdd'
 import { byPosition } from '../lib/sort'
 import { PRIORITIES, type Company, type Priority, type Project, type View } from '../lib/types'
 import type { Workspace } from '../hooks/useWorkspace'
+import { MailCheckButton } from './MailCheckButton'
 import { OrderButton, SortableTaskList } from './SortableTaskList'
 
 interface Props {
@@ -68,7 +69,9 @@ export function Overview({ ws, onNavigate }: Props) {
             return (
               <CompanyCard key={c.id} title={c.name} color={c.color} company={c}
                 count={open.filter((t) => projects.some((p) => p.id === t.project_id)).length}
-                onOpen={() => onNavigate({ kind: 'company', id: c.id })}>
+                onOpen={() => onNavigate({ kind: 'company', id: c.id })}
+                mail={<MailCheckButton company={c} tasks={ws.tasks}
+                  projectIds={new Set(ws.projects.filter((p) => p.company_id === c.id).map((p) => p.id))} />}>
                 {projects.map((p) => <ProjectCard key={p.id} ws={ws} project={p} name={p.name} onNavigate={onNavigate} />)}
                 {!projects.length && <p className="px-1 text-sm text-muted">No projects yet.</p>}
               </CompanyCard>
@@ -86,8 +89,8 @@ export function Overview({ ws, onNavigate }: Props) {
   )
 }
 
-function CompanyCard({ title, color, count, company, onOpen, children }: {
-  title: string; color: string; count?: number; company?: Company; onOpen?: () => void; children: ReactNode
+function CompanyCard({ title, color, count, company, onOpen, mail, children }: {
+  title: string; color: string; count?: number; company?: Company; onOpen?: () => void; mail?: ReactNode; children: ReactNode
 }) {
   return (
     <section className="mb-5 break-inside-avoid rounded-2xl border border-line bg-panel p-3 shadow-sm"
@@ -98,6 +101,7 @@ function CompanyCard({ title, color, count, company, onOpen, children }: {
           {title}
         </button>
         {count ? <span className="rounded-full bg-hover px-2 py-0.5 text-xs text-muted">{count}</span> : null}
+        {mail && <span className="ml-auto">{mail}</span>}
       </header>
       <div className="space-y-3">{children}</div>
     </section>

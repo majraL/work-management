@@ -76,7 +76,7 @@ export function useWorkspace(userId: string) {
     const position = siblings.length ? Math.max(...siblings.map((t) => t.position)) + 1 : 1
     const row = { ...input, position }
     const temp: Task = {
-      id: `temp-${crypto.randomUUID()}`, notes: '', done: false, completed_at: null, delegated_at: null,
+      id: `temp-${crypto.randomUUID()}`, notes: '', done: false, completed_at: null, delegated_at: null, source: null,
       created_at: new Date().toISOString(), ...row,
     }
     setTasks((ts) => [...ts, temp])

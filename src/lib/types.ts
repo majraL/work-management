@@ -10,6 +10,8 @@ export interface Company {
   claude_project_url: string | null
   /** Claude scheduled task that checks this company's email; opened by the mail button. */
   mail_check_url: string | null
+  /** Last successful mailbox check by that scheduled task. */
+  mail_checked_at: string | null
   position: number
   archived: boolean
   created_at: string
@@ -36,6 +38,8 @@ export interface Task {
   position: number
   /** When the task was handed to Claude (arrow button). */
   delegated_at: string | null
+  /** 'email' when the mail → tasks scheduled task created it. */
+  source: string | null
   done: boolean
   completed_at: string | null
   created_at: string
