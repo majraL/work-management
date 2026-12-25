@@ -10,7 +10,8 @@ All my projects in one place. Each project has its own to-do list with prioritie
 
 - **Companies → Projects → Tasks:** companies (clients) group their projects; create, rename, recolor, archive, delete both
 - **Company view:** all open tasks of a company, grouped by project
-- **Tasks:** title, notes, priority (High / Medium / Low / None), due date, Inbox for unsorted tasks
+- **Task details:** title, notes, priority (High / Medium / Low / None), due date, Inbox for unsorted tasks
+- **Tasks:** every open task from all companies in one list, grouped by priority
 - **Today:** overdue + due today + high-priority tasks without a date, sorted by priority
 - **Upcoming:** everything scheduled after today, grouped by date
 - **Quick add shorthand:** `Call client !1 #plinara tomorrow`

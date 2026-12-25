@@ -1,4 +1,13 @@
-import type { Task } from './types'
+import type { Company, Project, Task } from './types'
+
+/** Open tasks, leaving out archived projects and companies. */
+export function activeTasks(tasks: Task[], projects: Project[], companies: Company[]): Task[] {
+  const archivedCompanies = new Set(companies.filter((c) => c.archived).map((c) => c.id))
+  const hidden = new Set(projects
+    .filter((p) => p.archived || (p.company_id && archivedCompanies.has(p.company_id)))
+    .map((p) => p.id))
+  return tasks.filter((t) => !t.done && !(t.project_id && hidden.has(t.project_id)))
+}
 
 /** Priority first, then earliest due date, then newest. */
 export function byPriority(a: Task, b: Task): number {

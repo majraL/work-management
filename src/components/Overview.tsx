@@ -1,10 +1,10 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { projectBrand } from '../lib/color'
 import { parseQuickAdd } from '../lib/quickAdd'
 import { byPosition } from '../lib/sort'
 import { PRIORITIES, type Company, type Priority, type Project, type View } from '../lib/types'
 import type { Workspace } from '../hooks/useWorkspace'
 import { MailCheckButton } from './MailCheckButton'
+import { ProjectTag } from './ProjectTag'
 import { OrderButton, SortableTaskList } from './SortableTaskList'
 
 interface Props {
@@ -114,19 +114,17 @@ function ProjectCard({ ws, project, name, onNavigate }: {
   const items = ws.tasks
     .filter((t) => !t.done && t.project_id === (project?.id ?? null))
     .sort(byPosition)
-  const brand = project ? projectBrand(project, ws.companies) : null
 
   return (
     <div className="overflow-hidden rounded-xl border border-line bg-surface">
-      <div className="flex items-center gap-2 border-b border-line px-3 py-2"
-        style={brand ? { backgroundColor: brand.bg, color: brand.fg, borderColor: brand.bg } : undefined}>
+      <div className="flex items-center gap-2 border-b border-line px-3 py-2">
         <button type="button" disabled={!project}
           onClick={() => project && onNavigate({ kind: 'project', id: project.id })}
-          className={`flex-1 truncate text-left text-sm font-semibold ${brand ? 'hover:underline' : 'text-ink hover:text-accent disabled:hover:text-ink'}`}>
-          {name}
+          className="flex-1 min-w-0 truncate text-left text-sm font-semibold text-ink hover:text-accent disabled:hover:text-ink">
+          {project ? <ProjectTag project={project} /> : name}
         </button>
-        <OrderButton tasks={items} onReorder={ws.reorderTasks} color={brand?.fg} />
-        <span className={`text-[0.6875rem] font-medium uppercase tracking-wide ${brand ? '' : 'text-muted'}`}>To do · {items.length}</span>
+        <OrderButton tasks={items} onReorder={ws.reorderTasks} />
+        <span className="text-[0.6875rem] font-medium uppercase tracking-wide text-muted">To do · {items.length}</span>
       </div>
       <div className="space-y-1 p-2">
         {items.length > 0 && (

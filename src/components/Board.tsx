@@ -1,8 +1,7 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { projectBrand } from '../lib/color'
 import { addDays, formatDue, isoDate } from '../lib/dates'
-import { byCompletedDesc, byDueDate, byPosition, byPriority } from '../lib/sort'
-import type { Task, View } from '../lib/types'
+import { activeTasks, byCompletedDesc, byDueDate, byPosition, byPriority } from '../lib/sort'
+import { PRIORITIES, type Task, type View } from '../lib/types'
 import type { Workspace } from '../hooks/useWorkspace'
 import { ItemSettings } from './ItemSettings'
 import { ProjectTag } from './ProjectTag'
@@ -43,7 +42,20 @@ export function Board({ view, ws, onNavigate }: Props) {
   let found = true
   let headerExtra: ReactNode = null
 
-  if (view.kind === 'today') {
+  if (view.kind === 'tasks') {
+    const items = activeTasks(ws.tasks, ws.projects, ws.companies).sort(byPriority)
+    title = 'Tasks'
+    subtitle = `${items.length} open ${items.length === 1 ? 'task' : 'tasks'}, highest priority first`
+    body = (
+      <>
+        {!items.length && <Empty text="No open tasks." />}
+        {PRIORITIES.map((p) => (
+          <TaskSection key={p.value} title={p.value === 4 ? 'No priority' : p.label}
+            tasks={items.filter((t) => t.priority === p.value)} showProject {...common} />
+        ))}
+      </>
+    )
+  } else if (view.kind === 'today') {
     title = 'Today'
     subtitle = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
     defaults = { project_id: null, due_date: today }
@@ -133,7 +145,7 @@ export function Board({ view, ws, onNavigate }: Props) {
               <div className="flex items-center gap-2">
                 <button type="button" onClick={() => onNavigate({ kind: 'project', id: p.id })}
                   className="flex items-center gap-2 text-sm font-semibold text-ink hover:text-accent">
-                  <ProjectTag project={p} companies={ws.companies} />
+                  <ProjectTag project={p} />
                   <span className="text-xs font-normal text-muted">{items.length || ''}</span>
                 </button>
                 <OrderButton tasks={items} onReorder={ws.reorderTasks} />
@@ -153,12 +165,11 @@ export function Board({ view, ws, onNavigate }: Props) {
       </>
     )
   } else if (view.kind === 'project' && project) {
-    title = <ProjectTag project={project} companies={ws.companies} size="lg" />
+    title = <ProjectTag project={project} size="lg" />
     subtitle = company
       ? <button type="button" className="hover:text-accent" onClick={() => onNavigate({ kind: 'company', id: company.id })}>{company.name}</button>
       : ''
     if (project.archived) subtitle = <>{subtitle}{company ? ' · ' : ''}Archived</>
-    dot = projectBrand(project, ws.companies) ? undefined : project.color
     defaults = { project_id: project.id, due_date: null }
     const items = open.filter((t) => t.project_id === project.id).sort(byPosition)
     headerExtra = <OrderButton tasks={items} onReorder={ws.reorderTasks} />

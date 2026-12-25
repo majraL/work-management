@@ -62,6 +62,7 @@ export type NewTask = Pick<Task, 'title' | 'project_id' | 'priority' | 'due_date
 /** Which list is on screen. */
 export type View =
   | { kind: 'overview' }
+  | { kind: 'tasks' }
   | { kind: 'today' }
   | { kind: 'upcoming' }
   | { kind: 'inbox' }

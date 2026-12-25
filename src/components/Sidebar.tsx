@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { projectBrand } from '../lib/color'
+import { hasOwnColor } from '../lib/color'
 import { isoDate } from '../lib/dates'
+import { activeTasks } from '../lib/sort'
 import { PROJECT_COLORS, type Company, type Project, type Task, type View } from '../lib/types'
 
 interface Props {
@@ -43,6 +44,7 @@ export function Sidebar({ view, companies, projects, tasks, showTimesheet, onSel
   const open = tasks.filter((t) => !t.done)
   const openIn = (projectId: string) => open.filter((t) => t.project_id === projectId).length
   const counts = {
+    tasks: activeTasks(tasks, projects, companies).length,
     today: open.filter((t) => t.due_date && t.due_date <= today).length,
     upcoming: open.filter((t) => t.due_date && t.due_date > today).length,
     inbox: open.filter((t) => !t.project_id).length,
@@ -83,6 +85,7 @@ export function Sidebar({ view, companies, projects, tasks, showTimesheet, onSel
 
       <ul className="space-y-0.5">
         <NavItem active={is({ kind: 'overview' })} onClick={() => onSelect({ kind: 'overview' })} icon="▤" label="Overview" />
+        <NavItem active={is({ kind: 'tasks' })} onClick={() => onSelect({ kind: 'tasks' })} icon="☰" label="Tasks" count={counts.tasks} />
         <NavItem active={is({ kind: 'today' })} onClick={() => onSelect({ kind: 'today' })} icon="☀" label="Today" count={counts.today} />
         <NavItem active={is({ kind: 'upcoming' })} onClick={() => onSelect({ kind: 'upcoming' })} icon="▦" label="Upcoming" count={counts.upcoming} />
         <NavItem active={is({ kind: 'inbox' })} onClick={() => onSelect({ kind: 'inbox' })} icon="⇩" label="Inbox" count={counts.inbox} />
@@ -129,7 +132,7 @@ export function Sidebar({ view, companies, projects, tasks, showTimesheet, onSel
                     {items.map((p) => (
                       <NavItem key={p.id} active={is({ kind: 'project', id: p.id })}
                         onClick={() => onSelect({ kind: 'project', id: p.id })}
-                        icon={projectBrand(p, companies)
+                        icon={hasOwnColor(p, companies)
                           ? <span className="inline-block size-2.5 rounded-sm" style={{ backgroundColor: p.color }} />
                           : <span className="inline-block size-2.5" />}
                         label={p.name} count={openIn(p.id)} />
