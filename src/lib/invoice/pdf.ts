@@ -18,7 +18,7 @@ const BOTTOM = H - 64
 const INK = rgb(0x18 / 255, 0x18 / 255, 0x1b / 255)
 const GREY = rgb(0x55 / 255, 0x55 / 255, 0x5d / 255)
 const LINE = rgb(0xc9 / 255, 0xc9 / 255, 0xd0 / 255)
-const YELLOW = rgb(0xfa / 255, 0xcc / 255, 0x15 / 255)
+const YELLOW = rgb(0xff / 255, 0xee / 255, 0x8c / 255) // pastel yellow, the main brand color
 
 type Weight = 'Regular' | 'Medium' | 'SemiBold' | 'Bold'
 interface Style { weight?: Weight; size?: number; line?: number; color?: typeof INK; align?: 'left' | 'right'; spacing?: number }
