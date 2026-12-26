@@ -214,7 +214,7 @@ function DoneButton({ task, compact, disabled, onUpdate }: {
   return (
     <button type="button" disabled={disabled} title="Done → History" aria-label="Mark as done"
       onClick={() => onUpdate(task.id, { done: true })}
-      className={`${size} shrink-0 self-center grid place-items-center border-2 border-line text-muted transition hover:border-emerald-500 hover:bg-emerald-500 hover:text-white`}>
+      className={`${size} shrink-0 self-center grid place-items-center text-muted transition hover:bg-emerald-500 hover:text-white`}>
       <svg viewBox="0 0 12 12" className="size-3" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
     </button>
   )
@@ -249,9 +249,9 @@ function DelegateButton({ task, project, company, compact, disabled, onUpdate }:
     <span className="relative shrink-0 self-center">
       <button type="button" disabled={disabled} onClick={delegate}
         title={delegated ? 'Delegated to Claude: open again' : 'Delegate to Claude'} aria-label="Delegate to Claude"
-        className={`${size} grid place-items-center border-2 transition ${delegated
-          ? 'border-accent bg-accent text-white'
-          : 'border-line text-muted hover:border-accent hover:text-accent'}`}>
+        className={`${size} grid place-items-center transition ${delegated
+          ? 'bg-accent text-white'
+          : 'text-muted hover:bg-accent hover:text-white'}`}>
         <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
       {note && (
