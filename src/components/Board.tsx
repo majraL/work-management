@@ -211,7 +211,7 @@ export function Board({ view, ws, onNavigate }: Props) {
             {mailUrl && (
               <a href={mailUrl} target="_blank" rel="noopener noreferrer"
                 title={`Check mail now (opens the scheduled task — press Run now)${company?.mail_checked_at ? ` · last check ${new Date(company.mail_checked_at).toLocaleString()}` : ''}`} aria-label="Check mail now"
-                className="size-9 shrink-0 rounded-lg grid place-items-center text-muted hover:bg-hover hover:text-accent">
+                className="size-9 shrink-0 grid place-items-center text-muted hover:bg-hover hover:text-accent">
                 <svg viewBox="0 0 20 20" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
                   <rect x="2.5" y="4.5" width="15" height="11" rx="2" />
                   <path d="m3 5.5 7 5.5 7-5.5" strokeLinecap="round" />
@@ -260,5 +260,5 @@ function AddProject({ onAdd }: { onAdd: (name: string) => void }) {
 }
 
 function Empty({ text }: { text: string }) {
-  return <p className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">{text}</p>
+  return <p className="border border-dashed border-line px-4 py-8 text-center text-sm text-muted">{text}</p>
 }

@@ -12,13 +12,13 @@ export function MailCheckButton({ company, tasks, projectIds }: {
       title={`Check mail now: opens the scheduled task, then press Run now${checked ? ` · last check ${checked}` : ''}`}
       aria-label="Check mail now"
       onClick={(e) => e.stopPropagation()}
-      className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-xs text-muted transition hover:border-accent hover:text-accent">
+      className="inline-flex items-center gap-1.5 border border-line bg-surface px-2.5 py-1 text-xs text-muted transition hover:border-accent hover:text-accent">
       <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
         <rect x="2.5" y="4.5" width="15" height="11" rx="2" />
         <path d="m3 5.5 7 5.5 7-5.5" strokeLinecap="round" />
       </svg>
       {checked ?? 'Check'}
-      {fromMail > 0 && <span className="rounded-full bg-accent px-1.5 text-[0.6875rem] font-semibold text-white">{fromMail}</span>}
+      {fromMail > 0 && <span className="bg-accent px-1.5 text-[0.6875rem] font-semibold text-white">{fromMail}</span>}
     </a>
   )
 }

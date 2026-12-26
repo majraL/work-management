@@ -88,7 +88,7 @@ function Workspace({ userId }: { userId: string }) {
       {collapsed ? (
         <aside className="hidden md:flex w-12 shrink-0 flex-col items-center border-r border-line bg-panel h-dvh sticky top-0 py-4">
           <button type="button" aria-label="Expand sidebar" title="Expand sidebar" onClick={() => setCollapsed(false)}
-            className="size-8 rounded-md grid place-items-center text-muted hover:bg-hover hover:text-ink">
+            className="size-8 grid place-items-center text-muted hover:bg-hover hover:text-ink">
             <SidebarIcon />
           </button>
         </aside>
@@ -101,7 +101,7 @@ function Workspace({ userId }: { userId: string }) {
       {/* Mobile top bar + drawer */}
       <div className="md:hidden sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-panel/90 backdrop-blur px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <button type="button" aria-label="Open menu" onClick={() => setMenuOpen(true)}
-          className="size-9 -ml-1 rounded-lg grid place-items-center text-ink hover:bg-hover">
+          className="size-9 -ml-1 grid place-items-center text-ink hover:bg-hover">
           <svg viewBox="0 0 20 20" className="size-5"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
         </button>
         <span className="font-semibold text-ink">Work Management</span>
@@ -117,7 +117,7 @@ function Workspace({ userId }: { userId: string }) {
 
       <main className="flex-1 min-w-0 pb-[env(safe-area-inset-bottom)]">
         {ws.error && (
-          <div className="mx-4 mt-4 flex items-center gap-3 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-600 dark:text-red-400">
+          <div className="mx-4 mt-4 flex items-center gap-3 bg-red-500/10 px-3 py-2 text-sm text-red-600 dark:text-red-400">
             <span className="flex-1">{ws.error}</span>
             <button type="button" onClick={ws.clearError} aria-label="Dismiss">✕</button>
           </div>

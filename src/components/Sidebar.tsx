@@ -73,11 +73,11 @@ export function Sidebar({ view, companies, projects, tasks, showTimesheet, onSel
   return (
     <nav className="flex h-full flex-col gap-6 p-4 text-sm">
       <div className="flex items-center gap-2 px-2">
-        <div className="size-7 rounded-lg bg-accent grid place-items-center text-white text-sm font-semibold">W</div>
+        <div className="size-7 bg-accent grid place-items-center text-white text-sm font-semibold">W</div>
         <span className="flex-1 truncate font-semibold text-ink">Work Management</span>
         {onCollapse && (
           <button type="button" aria-label="Collapse sidebar" title="Collapse sidebar" onClick={onCollapse}
-            className="size-7 -mr-1 rounded-md grid place-items-center text-muted hover:bg-hover hover:text-ink">
+            className="size-7 -mr-1 grid place-items-center text-muted hover:bg-hover hover:text-ink">
             <SidebarIcon />
           </button>
         )}
@@ -96,7 +96,7 @@ export function Sidebar({ view, companies, projects, tasks, showTimesheet, onSel
         <div className="flex items-center justify-between px-2">
           <span className="text-xs font-semibold uppercase tracking-wide text-muted">Companies</span>
           <button type="button" aria-label="New company" onClick={() => setAdding(!adding)}
-            className="size-6 rounded-md text-muted hover:bg-hover hover:text-ink text-base leading-none">+</button>
+            className="size-6 text-muted hover:bg-hover hover:text-ink text-base leading-none">+</button>
         </div>
 
         {adding && (
@@ -114,7 +114,7 @@ export function Sidebar({ view, companies, projects, tasks, showTimesheet, onSel
             const total = items.reduce((n, p) => n + openIn(p.id), 0)
             return (
               <li key={c.id}>
-                <div className={`flex items-center rounded-lg transition ${is({ kind: 'company', id: c.id }) ? 'bg-accent-soft' : 'hover:bg-hover'}`}>
+                <div className={`flex items-center transition ${is({ kind: 'company', id: c.id }) ? 'bg-accent-soft' : 'hover:bg-hover'}`}>
                   <button type="button" aria-label={isOpen ? `Collapse ${c.name}` : `Expand ${c.name}`}
                     onClick={() => setExpanded((e) => ({ ...e, [c.id]: !isOpen }))}
                     className="w-6 self-stretch grid place-items-center text-muted hover:text-ink">
@@ -122,7 +122,7 @@ export function Sidebar({ view, companies, projects, tasks, showTimesheet, onSel
                   </button>
                   <button type="button" onClick={() => onSelect({ kind: 'company', id: c.id })}
                     className={`flex flex-1 min-w-0 items-center gap-2 py-1.5 pr-2 text-left font-medium ${is({ kind: 'company', id: c.id }) ? 'text-accent' : 'text-ink'}`}>
-                    <span className="size-2.5 rounded-sm shrink-0" style={{ backgroundColor: c.color }} />
+                    <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: c.color }} />
                     <span className="flex-1 truncate">{c.name}</span>
                     {!isOpen && total ? <span className="text-xs font-normal text-muted">{total}</span> : null}
                   </button>
@@ -133,7 +133,7 @@ export function Sidebar({ view, companies, projects, tasks, showTimesheet, onSel
                       <NavItem key={p.id} active={is({ kind: 'project', id: p.id })}
                         onClick={() => onSelect({ kind: 'project', id: p.id })}
                         icon={hasOwnColor(p, companies)
-                          ? <span className="inline-block size-2.5 rounded-sm" style={{ backgroundColor: p.color }} />
+                          ? <span className="inline-block size-2.5 rounded-full" style={{ backgroundColor: p.color }} />
                           : <span className="inline-block size-2.5" />}
                         label={p.name} count={openIn(p.id)} />
                     ))}
@@ -172,7 +172,7 @@ export function Sidebar({ view, companies, projects, tasks, showTimesheet, onSel
                 {archivedCompanies.map((c) => (
                   <NavItem key={c.id} active={is({ kind: 'company', id: c.id })}
                     onClick={() => onSelect({ kind: 'company', id: c.id })}
-                    icon={<span className="size-2.5 rounded-sm inline-block" style={{ backgroundColor: c.color }} />}
+                    icon={<span className="size-2.5 rounded-full inline-block" style={{ backgroundColor: c.color }} />}
                     label={c.name} />
                 ))}
                 {archivedProjects.map((p) => (
@@ -207,7 +207,7 @@ function NavItem({ active, onClick, icon, label, count }: {
   return (
     <li>
       <button type="button" onClick={onClick}
-        className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition ${active ? 'bg-accent-soft text-accent font-medium' : 'text-ink hover:bg-hover'}`}>
+        className={`flex w-full items-center gap-2.5 px-2 py-1.5 text-left transition ${active ? 'bg-accent-soft text-accent font-medium' : 'text-ink hover:bg-hover'}`}>
         {icon !== undefined && <span className="w-4 text-center text-muted">{icon}</span>}
         <span className="flex-1 truncate">{label}</span>
         {count ? <span className="text-xs text-muted">{count}</span> : null}

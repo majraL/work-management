@@ -20,7 +20,7 @@ export function ItemSettings<T extends Item>({ item, noun, deleteWarning, onUpda
   const [confirming, setConfirming] = useState(false)
 
   return (
-    <div className="rounded-xl border border-line bg-surface p-4 space-y-4">
+    <div className="border border-line bg-surface p-4 space-y-4">
       <label className="block text-xs text-muted">Name
         <input value={name} onChange={(e) => setName(e.target.value)}
           onBlur={() => name.trim() && name !== item.name && onUpdate(item.id, { name: name.trim() } as Partial<T>)}

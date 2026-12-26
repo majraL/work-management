@@ -40,7 +40,7 @@ export function Overview({ ws, onNavigate }: Props) {
         <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
           {PRIORITIES.slice(0, 3).map((p) => (
             <span key={p.value} className="inline-flex items-center gap-1.5">
-              <span className="size-2.5 rounded-sm" style={{ backgroundColor: p.color }} />{p.label}
+              <span className="size-2.5 rounded-full" style={{ backgroundColor: p.color }} />{p.label}
             </span>
           ))}
           <label className="ml-2 inline-flex items-center gap-1.5 cursor-pointer select-none">
@@ -93,14 +93,14 @@ function CompanyCard({ title, color, count, company, onOpen, mail, children }: {
   title: string; color: string; count?: number; company?: Company; onOpen?: () => void; mail?: ReactNode; children: ReactNode
 }) {
   return (
-    <section className="mb-5 break-inside-avoid rounded-2xl border border-line bg-panel p-3 shadow-sm"
+    <section className="mb-5 break-inside-avoid border border-line bg-panel p-3 shadow-sm"
       style={{ borderTop: `4px solid ${color}` }} aria-label={company?.name ?? title}>
       <header className="flex items-center gap-2 px-1 pb-3 pt-1">
         <button type="button" onClick={onOpen} disabled={!onOpen}
           className="text-base font-semibold uppercase tracking-wide text-ink hover:text-accent disabled:hover:text-ink">
           {title}
         </button>
-        {count ? <span className="rounded-full bg-hover px-2 py-0.5 text-xs text-muted">{count}</span> : null}
+        {count ? <span className="bg-hover px-2 py-0.5 text-xs text-muted">{count}</span> : null}
         {mail && <span className="ml-auto">{mail}</span>}
       </header>
       <div className="space-y-3">{children}</div>
@@ -116,7 +116,7 @@ function ProjectCard({ ws, project, name, onNavigate }: {
     .sort(byPosition)
 
   return (
-    <div className="overflow-hidden rounded-xl border border-line bg-surface">
+    <div className="overflow-hidden border border-line bg-surface">
       <div className="flex items-center gap-2 border-b border-line px-3 py-2">
         <button type="button" disabled={!project}
           onClick={() => project && onNavigate({ kind: 'project', id: project.id })}
@@ -156,7 +156,7 @@ function MiniAdd({ ws, project }: { ws: Workspace; project: Project | null }) {
     <form onSubmit={submit}>
       <input value={value} onChange={(e) => setValue(e.target.value)} enterKeyHint="done"
         placeholder="+ Add task" aria-label={`Add task to ${project?.name ?? 'Inbox'}`}
-        className="w-full rounded-md bg-transparent px-2 py-1.5 text-base sm:text-sm text-ink placeholder:text-muted outline-none hover:bg-hover focus:bg-hover" />
+        className="w-full bg-transparent px-2 py-1.5 text-base sm:text-sm text-ink placeholder:text-muted outline-none hover:bg-hover focus:bg-hover" />
     </form>
   )
 }

@@ -65,7 +65,7 @@ export function OrderButton({ tasks, onReorder }: {
   return (
     <button type="button" title="Order by priority (red → yellow → green)"
       onClick={(e) => { e.stopPropagation(); onReorder([...tasks].sort(byPriority).map((t) => t.id)) }}
-      className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-wide text-muted transition hover:bg-hover hover:text-ink">
+      className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-wide text-muted transition hover:bg-hover hover:text-ink">
       <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden="true">
         <circle cx="3" cy="4" r="2" fill="#ef4444" /><circle cx="3" cy="8.5" r="2" fill="#eab308" /><circle cx="3" cy="13" r="2" fill="#22c55e" />
         <path d="M8 4h6M8 8.5h4.5M8 13h3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />

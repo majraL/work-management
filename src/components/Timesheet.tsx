@@ -99,7 +99,7 @@ export function Timesheet({ ws, onLog }: Props) {
       )}
 
       {!days.length && (
-        <p className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
+        <p className="border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
           Nothing logged for {company.name} in this period. Finishing a {company.name} task asks for a log.
         </p>
       )}
@@ -108,12 +108,12 @@ export function Timesheet({ ws, onLog }: Props) {
         {days.map(([date, es]) => {
           const dayTotal = es.reduce((n, e) => n + e.hours, 0)
           return (
-            <section key={date} className="rounded-xl border border-line bg-surface">
+            <section key={date} className="border border-line bg-surface">
               <header className="flex items-center gap-3 border-b border-line px-4 py-2.5">
                 <span className="font-semibold text-ink">
                   {parseDate(date).toLocaleDateString(undefined, { weekday: 'short' })} {hrDate(date)}
                 </span>
-                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">{fmtHours(dayTotal)}</span>
+                <span className="bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">{fmtHours(dayTotal)}</span>
                 <button type="button" className="ml-auto text-xs text-muted hover:text-ink" onClick={() => copy(date, dayLine(date, es))}>
                   {copied === date ? '✓ Copied' : '⧉ Copy'}
                 </button>

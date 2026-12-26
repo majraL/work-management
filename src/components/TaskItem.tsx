@@ -39,7 +39,7 @@ export function TaskItem({ task, projects, companies, showProject, compact, sort
   return (
     <li
       ref={sortable?.ref}
-      className={`group overflow-hidden border-solid ${sortable?.dragging ? 'relative z-10 shadow-lg ring-1 ring-line' : 'transition'} ${compact ? 'rounded-md' : 'rounded-xl border border-line'} ${pending ? 'opacity-60' : ''}`}
+      className={`group overflow-hidden border-solid ${sortable?.dragging ? 'relative z-10 shadow-lg ring-1 ring-line' : 'transition'} ${compact ? '' : 'border border-line'} ${pending ? 'opacity-60' : ''}`}
       style={{
         ...sortable?.style,
         borderLeftWidth: 4,
@@ -61,7 +61,7 @@ export function TaskItem({ task, projects, companies, showProject, compact, sort
               {task.done && task.completed_at && <span className="text-muted">✓ {doneLabel(task.completed_at)}</span>}
               {showProject && project && (
                 <span className="inline-flex items-center gap-1 text-muted">
-                  <span className="size-2 rounded-full" style={{ backgroundColor: project.color }} />
+                  <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: project.color }} />
                   {company ? <>{company.name}<span className="opacity-50">/</span>{project.name}</> : project.name}
                 </span>
               )}
@@ -82,7 +82,7 @@ export function TaskItem({ task, projects, companies, showProject, compact, sort
               {task.done && task.completed_at && <span className="text-muted">✓ {doneLabel(task.completed_at)}</span>}
               {showProject && project && (
                 <span className="inline-flex items-center gap-1 text-muted">
-                  <span className="size-2 rounded-full" style={{ backgroundColor: project.color }} />
+                  <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: project.color }} />
                   {company ? <>{company.name}<span className="opacity-50">/</span>{project.name}</> : project.name}
                 </span>
               )}
@@ -193,7 +193,7 @@ function TitleInput({ task, onUpdate, onDone, className }: {
         if (e.key === 'Escape') { setValue(task.title); onDone() }
       }}
       aria-label="Task title"
-      className={`block w-full rounded bg-transparent text-ink outline-none border-b border-dashed border-line focus:border-accent ${className} max-sm:text-base`} />
+      className={`block w-full bg-transparent text-ink outline-none border-b border-dashed border-line focus:border-accent ${className} max-sm:text-base`} />
   )
 }
 
@@ -206,7 +206,7 @@ function DoneButton({ task, compact, disabled, onUpdate }: {
     return (
       <button type="button" disabled={disabled} title="Restore" aria-label="Restore task"
         onClick={() => onUpdate(task.id, { done: false })}
-        className={`${size} shrink-0 self-center grid place-items-center rounded-full text-muted hover:bg-hover hover:text-ink transition`}>
+        className={`${size} shrink-0 self-center grid place-items-center text-muted hover:bg-hover hover:text-ink transition`}>
         <svg viewBox="0 0 20 20" className="size-4" aria-hidden="true"><path d="M4 9a6 6 0 1 1 1.8 4.3M4 4v5h5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
     )
@@ -214,7 +214,7 @@ function DoneButton({ task, compact, disabled, onUpdate }: {
   return (
     <button type="button" disabled={disabled} title="Done → History" aria-label="Mark as done"
       onClick={() => onUpdate(task.id, { done: true })}
-      className={`${size} shrink-0 self-center grid place-items-center rounded-full border-2 border-line text-muted transition hover:border-emerald-500 hover:bg-emerald-500 hover:text-white`}>
+      className={`${size} shrink-0 self-center grid place-items-center border-2 border-line text-muted transition hover:border-emerald-500 hover:bg-emerald-500 hover:text-white`}>
       <svg viewBox="0 0 12 12" className="size-3" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
     </button>
   )
@@ -249,13 +249,13 @@ function DelegateButton({ task, project, company, compact, disabled, onUpdate }:
     <span className="relative shrink-0 self-center">
       <button type="button" disabled={disabled} onClick={delegate}
         title={delegated ? 'Delegated to Claude: open again' : 'Delegate to Claude'} aria-label="Delegate to Claude"
-        className={`${size} grid place-items-center rounded-full border-2 transition ${delegated
+        className={`${size} grid place-items-center border-2 transition ${delegated
           ? 'border-accent bg-accent text-white'
           : 'border-line text-muted hover:border-accent hover:text-accent'}`}>
         <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
       {note && (
-        <span role="status" className="absolute right-full top-1/2 z-20 mr-2 -translate-y-1/2 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-xs text-canvas shadow">
+        <span role="status" className="absolute right-full top-1/2 z-20 mr-2 -translate-y-1/2 whitespace-nowrap bg-ink px-2 py-1 text-xs text-canvas shadow">
           {note}
         </span>
       )}

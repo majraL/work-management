@@ -4,6 +4,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
+  /* Sharp corners everywhere: no radius scale. Only color dots are round (rounded-full). */
+  --radius-*: initial;
   --color-canvas: #f7f7f8;
   --color-panel: #ffffff;
   --color-surface: #ffffff;
@@ -21,19 +23,26 @@
 html { font-size: 109.375%; color-scheme: light; -webkit-tap-highlight-color: transparent; }
 body { background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-sans); }
 
+/* The native color input shows a square swatch; make it a full circle like the other colors. */
+@layer base {
+  input[type='color']::-webkit-color-swatch-wrapper { padding: 0; }
+  input[type='color']::-webkit-color-swatch { border: 0; border-radius: 50%; }
+  input[type='color']::-moz-color-swatch { border: 0; border-radius: 50%; }
+}
+
 @layer components {
   .field {
-    @apply w-full rounded-lg border border-line bg-surface px-3 py-2 text-base sm:text-sm text-ink
+    @apply w-full border border-line bg-surface px-3 py-2 text-base sm:text-sm text-ink
       placeholder:text-muted outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20;
   }
   .btn-primary {
-    @apply rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:opacity-40;
+    @apply bg-accent px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:opacity-40;
   }
   .btn-ghost {
-    @apply rounded-lg px-3 py-1.5 text-sm text-ink transition hover:bg-hover;
+    @apply px-3 py-1.5 text-sm text-ink transition hover:bg-hover;
   }
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs text-ink transition hover:bg-hover;
+    @apply inline-flex items-center gap-1.5 border border-line px-2.5 py-1 text-xs text-ink transition hover:bg-hover;
   }
   .chip-on {
     @apply border-accent bg-accent-soft;

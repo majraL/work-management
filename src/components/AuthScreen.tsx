@@ -27,7 +27,7 @@ export function AuthScreen() {
     <div className="min-h-dvh grid place-items-center px-4 bg-canvas">
       <form onSubmit={submit} className="w-full max-w-sm space-y-4">
         <div className="text-center space-y-1">
-          <div className="mx-auto size-12 rounded-2xl bg-accent grid place-items-center text-white text-xl font-semibold">W</div>
+          <div className="mx-auto size-12 bg-accent grid place-items-center text-white text-xl font-semibold">W</div>
           <h1 className="text-xl font-semibold text-ink">Work Management</h1>
           <p className="text-sm text-muted">{mode === 'signin' ? 'Sign in to your projects' : 'Create your account'}</p>
         </div>

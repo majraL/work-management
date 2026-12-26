@@ -60,7 +60,7 @@ export function LogWorkDialog({ draft, projects, companies, onSave, onClose }: P
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label="Log work">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
       <form onSubmit={submit}
-        className="relative w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl bg-panel p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl space-y-4">
+        className="relative w-full sm:max-w-md bg-panel p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl space-y-4">
         <div>
           <h2 className="text-lg font-semibold text-ink">{draft.entryId ? 'Edit work log' : 'Log work'}</h2>
           {draft.heading && <p className="text-sm text-muted truncate">✓ {draft.heading}</p>}
