@@ -5,13 +5,15 @@ const DOC = 'word/document.xml'
 const AMOUNT = /\d+(?:\.\d{3})*,\d{2}/
 const DATE = /(\d{2})\.(\d{2})\.(\d{4})/
 
-export const els = (node: Element | Document, name: string) => [...node.getElementsByTagNameNS(W, name)]
-export const kids = (node: Element, name: string) => [...node.children].filter((c) => c.namespaceURI === W && c.localName === name)
-export const attr = (node: Element | undefined, name: string) => node?.getAttributeNS(W, name) ?? null
-export const textOf = (node: Element) => els(node, 't').map((t) => t.textContent ?? '').join('')
+const els = (node: Element | Document, name: string) => [...node.getElementsByTagNameNS(W, name)]
+const kids = (node: Element, name: string) => [...node.children].filter((c) => c.namespaceURI === W && c.localName === name)
+const textOf = (node: Element) => els(node, 't').map((t) => t.textContent ?? '').join('')
 
-export const toCents = (s: string) => Math.round(Number(s.replace(/\./g, '').replace(',', '.')) * 100)
-export const fromCents = (c: number) => `${Math.floor(c / 100)},${String(c % 100).padStart(2, '0')}`
+const toCents = (s: string) => Math.round(Number(s.replace(/\./g, '').replace(',', '.')) * 100)
+const fromCents = (c: number) => `${Math.floor(c / 100)},${String(c % 100).padStart(2, '0')}`
+
+/** 480000 → "4.800,00" */
+export const withThousands = (c: number) => fromCents(c).replace(/\B(?=(\d{3})+,)/g, '.')
 
 export interface InvoiceValues {
   /** "22-01-01" */
@@ -24,21 +26,33 @@ export interface InvoiceValues {
   hours?: number
 }
 
+/** What the finished invoice says, read back from the filled-in document. */
+export interface InvoiceContent {
+  seller: { name: string; tagline: string; street: string; city: string; address: string; contact: string[]; iban: string; bank: string; bic: string }
+  buyer: { name: string; street: string; city: string; lines: string[] }
+  reference: string
+  placeAndTime: string
+  service: string
+  due: string
+  /** Position, service, unit, quantity, price, amount. */
+  item: string[]
+  totalCents: number
+  notes: string[]
+  issuer: string
+}
+
 const dmy = (d: Date) => `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`
 
 /** An invoice template: reads and edits only the values, so the Word formatting stays as it is. */
 export class InvoiceDocx {
-  readonly xml: Document
-  readonly styles: Document
+  private readonly xml: Document
   private readonly files: Record<string, Uint8Array>
   private readonly name: string
 
   constructor(bytes: Uint8Array, name: string) {
     this.name = name
     this.files = unzipSync(bytes)
-    const parse = (path: string) => new DOMParser().parseFromString(strFromU8(this.files[path]), 'application/xml')
-    this.xml = parse(DOC)
-    this.styles = parse('word/styles.xml')
+    this.xml = new DOMParser().parseFromString(strFromU8(this.files[DOC]), 'application/xml')
   }
 
   save(): Uint8Array {
@@ -83,19 +97,50 @@ export class InvoiceDocx {
   get priceCents() { return toCents(textOf(this.itemCells.price).trim()) }
   get totalCents() { return toCents(AMOUNT.exec(textOf(this.totalNode))![0]) }
 
-  /** Seller and buyer for the payment barcode, taken from the lines of the document. */
-  get parties() {
+  get content(): InvoiceContent {
     const lines = els(this.xml, 'p').map((p) => textOf(p).trim())
-    const address = (s: string) => {
-      const [street, place = ''] = s.split(/,\s*/)
+    const block = (from: number) => {
+      const end = lines.findIndex((l, i) => i >= from && !l)
+      return lines.slice(from, end < 0 ? undefined : end)
+    }
+    const after = (l: string) => l.slice(l.indexOf(':') + 1).trim()
+    const address = (l = '') => {
+      const [street, place = ''] = l.split(/,\s*/)
       const zip = /\b\d{5}\b/.exec(place)?.[0] ?? ''
       return { street: street.trim(), city: `${zip} ${place.replace(zip, '').trim()}`.trim() }
     }
-    const buyer = lines.findIndex((l, i) => i > 0 && !l && lines[i + 1]) + 1
+
+    const seller = block(0)
+    const field = (label: RegExp) => {
+      const l = seller.find((x) => label.test(x))
+      if (!l) throw new Error(`${this.name}: can't find the line ${label.source}`)
+      return after(l)
+    }
+    const [name, ...tagline] = seller[0].split(/,\s*/)
+    const own = tagline.join(', ')
+    const buyer = block(lines.findIndex((l, i) => i >= seller.length && l))
+
+    // Under the table: "Napomena:", the notes, "Dokument izdao:" and the name.
+    const from = lines.findIndex((l) => /^(Napomena|Note)\s*:/.test(l))
+    const to = lines.findIndex((l) => /^(Dokument izdao|Document issued)/.test(l))
+    if (from < 0 || to < from) throw new Error(`${this.name}: can't find the notes under the table.`)
+
+    const money = (l: string) => (AMOUNT.test(l) ? withThousands(toCents(l)) : l)
     return {
-      seller: { name: lines[0].split(',')[0], ...address(lines[1]) },
-      buyer: { name: lines[buyer], ...address(lines[buyer + 1]) },
-      iban: /HR\d{19}/.exec(lines.find((l) => l.startsWith('IBAN')) ?? '')?.[0] ?? '',
+      seller: {
+        name, tagline: own.charAt(0).toUpperCase() + own.slice(1), address: seller[1], ...address(seller[1]),
+        contact: [field(/^Mail/), field(/^Tel/), ...seller.filter((l) => /^(OIB|VAT ID)/.test(l))],
+        iban: field(/^IBAN/).replace(/\s/g, ''), bank: field(/^BANKA/), bic: field(/^SWIFT/),
+      },
+      buyer: { name: buyer[0], ...address(buyer[1]), lines: buyer.map((l) => l.replace(/^E-?mail:\s*/i, '')) },
+      reference: after(textOf(this.line(/^(Račun|Bill)\s*:/)).trim()),
+      placeAndTime: textOf(this.issuedLine).trim(),
+      service: after(textOf(this.serviceLine).trim()).replace(/^(\d{2}\.\d{2})\.?\s*-\s*/, '$1. – '),
+      due: after(textOf(this.dueLine).trim()),
+      item: kids(kids(els(this.xml, 'tbl')[0], 'tr')[1], 'tc').map((c) => money(textOf(c).trim())),
+      totalCents: this.totalCents,
+      notes: lines.slice(from + 1, to).filter(Boolean),
+      issuer: lines.slice(to + 1).find(Boolean) ?? '',
     }
   }
 

@@ -1,197 +1,149 @@
 import fontkit from '@pdf-lib/fontkit'
-import { PDFDocument, rgb, type PDFFont, type PDFPage } from 'pdf-lib'
-import { attr, els, kids, textOf, type InvoiceDocx } from './docx'
+import { PDFDocument, rgb, setCharacterSpacing, type PDFFont } from 'pdf-lib'
+import type { PaymentCode } from './codes'
+import { withThousands, type InvoiceContent } from './docx'
+import type { InvoiceLabels } from './profiles'
 
-/** Carlito metrics (same widths as Calibri). */
-const LINE = 1.2207
-const DESCENT = 0.269
-const TW = 1 / 20 // twips → points
+/**
+ * The Yellow Raincoat invoice. Measured in CSS px on an A4 sheet of 794 × 1123,
+ * the same numbers as in the "Invoice redesign" canvas.
+ */
+const W = 794
+const H = 1123
+const PT = 595.28 / W
+const LEFT = 72
+const RIGHT = W - 72
+const BOTTOM = H - 64
 
-interface Piece { text: string; font: PDFFont; size: number; color: string; underline: boolean }
-interface Box { left: number; right: number }
+const INK = rgb(0x18 / 255, 0x18 / 255, 0x1b / 255)
+const GREY = rgb(0x55 / 255, 0x55 / 255, 0x5d / 255)
+const LINE = rgb(0xc9 / 255, 0xc9 / 255, 0xd0 / 255)
+const YELLOW = rgb(0xfa / 255, 0xcc / 255, 0x15 / 255)
 
-const num = (v: string | null | undefined, fallback: number) => (v === null || v === undefined ? fallback : Number(v))
-const hex = (c: string) => rgb(...([0, 2, 4].map((i) => parseInt(c.slice(i, i + 2), 16) / 255) as [number, number, number]))
-const widthOf = (p: Piece) => p.font.widthOfTextAtSize(p.text, p.size)
+type Weight = 'Regular' | 'Medium' | 'SemiBold' | 'Bold'
+interface Style { weight?: Weight; size?: number; line?: number; color?: typeof INK; align?: 'left' | 'right'; spacing?: number }
 
-/** Draws the invoice document as a one-page PDF: paragraphs, one table and an optional barcode. */
-export async function renderPdf(docx: InvoiceDocx, title: string, barcode?: Uint8Array): Promise<Uint8Array> {
+export async function renderPdf(
+  c: InvoiceContent, t: InvoiceLabels, code: { kind: PaymentCode; png: Uint8Array }, title: string,
+): Promise<Uint8Array> {
   const pdf = await PDFDocument.create()
   pdf.registerFontkit(fontkit)
   pdf.setTitle(title)
-  const [regular, bold] = await Promise.all(['Regular', 'Bold'].map(async (w) => {
-    const res = await fetch(`${import.meta.env.BASE_URL}fonts/Carlito-${w}.ttf`)
+  pdf.setAuthor(c.seller.name)
+  const load = async (weight: Weight): Promise<PDFFont> => {
+    const res = await fetch(`${import.meta.env.BASE_URL}fonts/Inter-${weight}.ttf`)
     if (!res.ok) throw new Error("Couldn't load the invoice font. Check your connection and try again.")
     return pdf.embedFont(await res.arrayBuffer())
-  }))
+  }
+  const [Regular, Medium, SemiBold, Bold] = await Promise.all([load('Regular'), load('Medium'), load('SemiBold'), load('Bold')])
+  const fonts: Record<Weight, PDFFont> = { Regular, Medium, SemiBold, Bold }
+  const page = pdf.addPage([595.28, 841.89])
 
-  const body = els(docx.xml, 'body')[0]
-  const sect = kids(body, 'sectPr')[0]
-  const size = kids(sect, 'pgSz')[0]
-  const margin = kids(sect, 'pgMar')[0]
-  const W = num(attr(size, 'w'), 11906) * TW
-  const H = num(attr(size, 'h'), 16838) * TW
-  const page: PDFPage = pdf.addPage([W, H])
-  const area: Box = { left: num(attr(margin, 'left'), 1440) * TW, right: W - num(attr(margin, 'right'), 1440) * TW }
+  const widthOf = (s: string, { weight = 'Regular', size = 13, spacing = 0 }: Style = {}) =>
+    fonts[weight].widthOfTextAtSize(s, size) + spacing * s.length
 
-  // Defaults: docDefaults, then the default paragraph style.
-  const normal = els(docx.styles, 'style').find((s) => attr(s, 'type') === 'paragraph' && attr(s, 'default') === '1')
-  const defaults = [els(docx.styles, 'docDefaults')[0], normal].filter((x): x is Element => Boolean(x))
-  const fallback = (tag: string, name: string, otherwise: number) => defaults.reduce((v, d) => {
-    const found = els(d, tag).map((e) => attr(e, name)).find((a) => a !== null)
-    return num(found, v)
-  }, otherwise)
-  const base = { size: fallback('sz', 'val', 22), after: fallback('spacing', 'after', 0), line: fallback('spacing', 'line', 240) }
+  /** One line of text in a box that starts at `y`; returns the y under it. */
+  const text = (s: string, x: number, y: number, style: Style = {}) => {
+    const { weight = 'Regular', size = 13, line = 20, color = INK, align = 'left', spacing = 0 } = style
+    const left = align === 'right' ? x - widthOf(s, style) : x
+    // Inter: ascent 0.969, descent 0.242, centred in the line box like CSS does.
+    const baseline = y + line / 2 + (0.969 - 0.242) / 2 * size
+    page.pushOperators(setCharacterSpacing(spacing * PT))
+    page.drawText(s, { x: left * PT, y: (H - baseline) * PT, size: size * PT, font: fonts[weight], color })
+    return y + line
+  }
+  const rule = (y: number, height: number, color = LINE) =>
+    page.drawRectangle({ x: LEFT * PT, y: (H - y - height) * PT, width: (RIGHT - LEFT) * PT, height: height * PT, color })
+  const yellow = (x: number, y: number, width: number, height: number) =>
+    page.drawRectangle({ x: x * PT, y: (H - y - height) * PT, width: width * PT, height: height * PT, color: YELLOW })
+  const wrap = (s: string, width: number, style: Style = {}) => {
+    const lines: string[] = []
+    for (const word of s.split(/\s+/)) {
+      const longer = lines.length ? `${lines.at(-1)} ${word}` : word
+      if (lines.length && widthOf(longer, style) <= width) lines[lines.length - 1] = longer
+      else lines.push(word)
+    }
+    return lines
+  }
 
-  const pieces = (p: Element): Piece[] => els(p, 'r').flatMap((r) => {
-    const rp = kids(r, 'rPr')[0]
-    const get = (n: string) => (rp ? kids(rp, n)[0] : undefined)
-    const text = [...r.children].map((c) => (c.localName === 't' ? c.textContent ?? '' : c.localName === 'tab' ? ' ' : '')).join('')
-    if (!text) return []
-    const color = attr(get('color'), 'val')
-    return [{
-      text,
-      font: get('b') && attr(get('b'), 'val') !== '0' ? bold : regular,
-      size: num(attr(get('sz'), 'val'), base.size) / 2,
-      color: color && color !== 'auto' ? color : '000000',
-      underline: attr(get('rStyle'), 'val') === 'Hyperlink' || Boolean(get('u') && attr(get('u'), 'val') !== 'none'),
-    }]
+  // ---- seller, and the invoice number on yellow -------------------------------
+  let y = text(c.seller.name, LEFT, 64, { weight: 'Bold', size: 20, line: 26, spacing: -0.3 })
+  y = text(c.seller.tagline, LEFT, y, { color: GREY }) + 14
+  for (const l of [c.seller.address, ...c.seller.contact]) y = text(l, LEFT, y)
+
+  const big: Style = { weight: 'Bold', size: 24, line: 30, spacing: -0.4, align: 'right' }
+  const badge = Math.max(widthOf(c.reference, big), widthOf(t.invoice, { weight: 'Medium' })) + 40
+  yellow(RIGHT - badge, 64, badge, 80)
+  text(c.reference, RIGHT - 20, text(t.invoice, RIGHT - 20, 78, { weight: 'Medium', align: 'right' }), big)
+
+  // ---- buyer and details --------------------------------------------------------
+  const top = y + 52
+  const details = RIGHT - 344
+  let buyerEnd = text(t.buyer, LEFT, top, { weight: 'SemiBold' }) + 4
+  for (const l of c.buyer.lines) {
+    for (const part of wrap(l, details - LEFT - 24)) buyerEnd = text(part, LEFT, buyerEnd)
+  }
+  let detailsEnd = text(t.details, details, top, { weight: 'SemiBold' }) + 4
+  for (const [label, value, strong] of [[t.place, c.placeAndTime], [t.service, c.service], [t.due, c.due, true]] as const) {
+    text(label, details, detailsEnd, strong ? { weight: 'Bold' } : { color: GREY })
+    detailsEnd = text(value, RIGHT, detailsEnd, { align: 'right', weight: strong ? 'Bold' : 'Regular' })
+  }
+
+  // ---- table, with the total as its last row on yellow ------------------------------
+  const width = RIGHT - LEFT
+  const at = (share: number) => LEFT + width * share
+  const columns: { x: number; align: 'left' | 'right' }[] = [
+    { x: LEFT, align: 'left' }, { x: at(0.07), align: 'left' }, { x: at(0.46), align: 'left' },
+    { x: at(0.68), align: 'right' }, { x: at(0.83), align: 'right' }, { x: RIGHT - 16, align: 'right' },
+  ]
+  y = Math.max(buyerEnd, detailsEnd) + 44
+  rule(y, 2, INK)
+  t.columns.forEach((label, i) => text(label, columns[i].x, y + 14, { weight: 'SemiBold', align: columns[i].align }))
+  y += 46
+  rule(y, 1)
+  y += 17
+  const service = wrap(c.item[1], at(0.46) - at(0.07) - 16)
+  c.item.forEach((value, i) => { if (i !== 1) text(value, columns[i].x, y, { align: columns[i].align }) })
+  for (const l of service) y = text(l, columns[1].x, y)
+  y += 16
+  rule(y, 1)
+  y += 1
+  const strong: Style = { weight: 'Bold', size: 16, line: 22 }
+  const total = withThousands(c.totalCents)
+  const box = widthOf(t.total, strong) + 48 + widthOf(total, strong) + 32
+  yellow(RIGHT - box, y, box, 46)
+  text(t.total, RIGHT - box + 16, y + 12, strong)
+  text(total, RIGHT - 16, y + 12, { ...strong, align: 'right' })
+  const tableEnd = y + 46
+
+  // ---- from the bottom up: notes and signature, then payment ------------------------
+  const small: Style = { size: 12, line: 17, color: GREY }
+  const notes = c.notes.map((n) => wrap(n, 440, small))
+  const notesHeight = notes.reduce((h, n) => h + n.length * 17, 0) + (notes.length - 1) * 6
+  let n = BOTTOM - notesHeight
+  const footer = n - 21
+  for (const lines of notes) {
+    for (const l of lines) n = text(l, LEFT, n, small)
+    n += 6
+  }
+  text(t.issuedBy, RIGHT, BOTTOM - 40, { size: 12, color: GREY, align: 'right' })
+  text(c.issuer, RIGHT, BOTTOM - 20, { weight: 'SemiBold', align: 'right' })
+  rule(footer, 1)
+
+  const paymentEnd = footer - 28
+  let p = text(t.payment, LEFT, paymentEnd - 104, { weight: 'SemiBold' }) + 4
+  for (const l of [`IBAN: ${c.seller.iban}`, `${t.reference}: ${c.reference}`, c.seller.bank, `SWIFT: ${c.seller.bic}`]) p = text(l, LEFT, p)
+
+  const image = await pdf.embedPng(code.png)
+  // HUB3 is 58 mm wide; a SEPA QR code should be at least 20 mm, here 26 mm.
+  const codeWidth = code.kind === 'hub3' ? 219 : 98
+  const codeHeight = codeWidth * (image.height / image.width)
+  page.drawImage(image, {
+    x: (RIGHT - codeWidth) * PT, y: (H - paymentEnd) * PT, width: codeWidth * PT, height: codeHeight * PT,
   })
+  const scan = paymentEnd - codeHeight - 30
+  text(t.scan, RIGHT, scan, { weight: 'SemiBold', align: 'right' })
 
-  const draw = (line: Piece[], x: number, baseline: number) => {
-    for (const p of line) {
-      const w = widthOf(p)
-      page.drawText(p.text, { x, y: H - baseline, size: p.size, font: p.font, color: hex(p.color) })
-      if (p.underline && p.text.trim()) {
-        page.drawLine({ start: { x, y: H - baseline - 1.4 }, end: { x: x + w, y: H - baseline - 1.4 }, thickness: 0.6, color: hex(p.color) })
-      }
-      x += w
-    }
-  }
-
-  /** Lays out one paragraph from `y` down and returns the new y. `paint: false` only measures. */
-  const paragraph = (p: Element, box: Box, y: number, table = false, paint = true): number => {
-    const pp = kids(p, 'pPr')[0]
-    const get = (n: string) => (pp ? kids(pp, n)[0] : undefined)
-    const spacing = get('spacing')
-    const ind = get('ind')
-    const align = attr(get('jc'), 'val')
-    const factor = num(attr(spacing, 'line'), table ? 240 : base.line) / 240
-    const left = box.left + num(attr(ind, 'left'), 0) * TW
-    const right = box.right - num(attr(ind, 'right'), 0) * TW
-    const first = (num(attr(ind, 'firstLine'), 0) - num(attr(ind, 'hanging'), 0)) * TW
-
-    const words = pieces(p).flatMap((piece) => (piece.text.match(/\s+|\S+/g) ?? []).map((text) => ({ ...piece, text })))
-    y += num(attr(spacing, 'before'), 0) * TW
-
-    // "Za uplatu EUR:      2000,00": the template spaces this out by hand, so set both ends exactly.
-    const total = /^\s*(\S.*:)\s{3,}(\d[\d.]*,\d{2})\s*$/.exec(textOf(p))
-    if (total) {
-      const style = words.find((w) => w.text.trim())!
-      const [label, amount] = [total[1], total[2]].map((text) => ({ ...style, text }))
-      const h = style.size * LINE * factor
-      const baseline = y + h - DESCENT * style.size
-      if (paint) {
-        draw([label], box.left + (tableEdge - box.left) * 0.52 - widthOf(label), baseline)
-        draw([amount], tableEdge - 0.3 - widthOf(amount), baseline)
-      }
-      return y + h + num(attr(spacing, 'after'), base.after) * TW
-    }
-
-    const lines: Piece[][] = [[]]
-    let used = 0
-    for (const w of words) {
-      const width = widthOf(w)
-      const room = right - left - (lines.length === 1 ? first : 0)
-      if (w.text.trim() && used + width > room && lines.at(-1)!.some((x) => x.text.trim())) { lines.push([]); used = 0 }
-      if (!w.text.trim() && !lines.at(-1)!.length && lines.length > 1) continue
-      lines.at(-1)!.push(w)
-      used += width
-    }
-    const mark = num(attr(els(p, 'sz')[0], 'val'), base.size) / 2
-    lines.forEach((line, i) => {
-      while (line.length && !line.at(-1)!.text.trim()) line.pop()
-      const tallest = Math.max(...line.map((w) => w.size), line.length ? 0 : mark)
-      const h = tallest * LINE * factor
-      const width = line.reduce((n, w) => n + widthOf(w), 0)
-      const x = align === 'right' || align === 'end' ? right - width
-        : align === 'center' ? left + (right - left - width) / 2
-          : left + (i === 0 ? first : 0)
-      if (paint) draw(line, x, y + h - DESCENT * tallest)
-      y += h
-    })
-    return y + num(attr(spacing, 'after'), table ? 0 : base.after) * TW
-  }
-
-  let tableEdge = area.right
-  const drawTable = (tbl: Element, top: number): number => {
-    const tp = kids(tbl, 'tblPr')[0]
-    const grid = els(kids(tbl, 'tblGrid')[0], 'gridCol').map((c) => num(attr(c, 'w'), 0) * TW)
-    const x0 = area.left + num(attr(kids(tp, 'tblInd')[0], 'w'), 0) * TW
-    tableEdge = x0 + grid.reduce((a, b) => a + b, 0)
-    // Cell margins: the table's own, else those of its style chain, else Word's 0.075".
-    const byId = (id: string | null) => els(docx.styles, 'style').find((s) => attr(s, 'styleId') === id)
-    const chain: Element[] = [tp]
-    for (let s = byId(attr(kids(tp, 'tblStyle')[0], 'val')); s && chain.length < 9; s = byId(attr(kids(s, 'basedOn')[0], 'val'))) chain.push(s)
-    const pad = (side: string) => {
-      for (const c of chain) {
-        const cell = els(c, 'tblCellMar')[0]
-        const v = cell && attr(kids(cell, side)[0], 'w')
-        if (v) return Number(v) * TW
-      }
-      return 108 * TW
-    }
-    const [padL, padR] = [pad('left'), pad('right')]
-
-    let y = top
-    for (const tr of kids(tbl, 'tr')) {
-      let col = 0
-      let x = x0
-      const cells = kids(tr, 'tc').map((tc) => {
-        const cp = kids(tc, 'tcPr')[0]
-        const span = num(attr(kids(cp, 'gridSpan')[0], 'val'), 1)
-        const w = grid.slice(col, col + span).reduce((a, b) => a + b, 0)
-        const cell = { tc, cp, x, w, box: { left: x + padL, right: x + w - padR } }
-        col += span
-        x += w
-        return cell
-      })
-      const flow = (tc: Element, box: Box, paint: boolean) => kids(tc, 'p').reduce((at, p) => paragraph(p, box, at, true, paint), y)
-      const height = Math.max(num(attr(els(tr, 'trHeight')[0], 'val'), 0) * TW, ...cells.map((c) => flow(c.tc, c.box, false) - y))
-      for (const { tc, cp, x: cx, w, box } of cells) {
-        const fill = attr(kids(cp, 'shd')[0], 'fill')
-        if (fill && fill !== 'auto') page.drawRectangle({ x: cx, y: H - y - height, width: w + 0.2, height, color: hex(fill) })
-        flow(tc, box, true)
-        const borders = kids(cp, 'tcBorders')[0]
-        for (const side of ['top', 'bottom']) {
-          const b = borders && kids(borders, side)[0]
-          if (!b || attr(b, 'val') !== 'single') continue
-          const at = H - y - (side === 'bottom' ? height : 0)
-          page.drawLine({ start: { x: cx, y: at }, end: { x: cx + w, y: at }, thickness: num(attr(b, 'sz'), 4) / 8 })
-        }
-      }
-      y += height
-    }
-    return y
-  }
-
-  let y = num(attr(margin, 'top'), 1440) * TW
-  let signature = y
-  for (const el of body.children) {
-    if (el.localName === 'tbl') y = drawTable(el, y)
-    else if (el.localName === 'p') {
-      if (/^(Dokument izdao|Document issued)/.test(textOf(el))) signature = y
-      y = paragraph(el, area, y)
-    }
-  }
-  if (barcode) {
-    // Left of the signature, at the HUB3 width of 58 mm.
-    const image = await pdf.embedPng(barcode)
-    const width = 58 * (72 / 25.4)
-    const height = width * (image.height / image.width)
-    page.drawImage(image, { x: area.left, y: H - signature - height, width, height })
-    y = Math.max(y, signature + height)
-  }
-  if (y > H - 20) throw new Error('The invoice no longer fits on one page. Shorten the template.')
+  if (tableEnd > Math.min(scan, paymentEnd - 104) - 20) throw new Error('The invoice no longer fits on one page. Shorten the template.')
   return pdf.save()
 }

@@ -1,6 +1,6 @@
+import { paymentCodePng } from './codes'
 import { InvoiceDocx } from './docx'
 import { listInvoices, listTemplates, writeFile, type InvoiceFile, type InvoiceFolder } from './folder'
-import { hub3Png, hub3Text } from './hub3'
 import { renderPdf } from './pdf'
 import type { InvoiceProfile } from './profiles'
 
@@ -61,8 +61,9 @@ export async function createInvoice(folder: InvoiceFolder, profile: InvoiceProfi
     return { handle, bytes: docx.save() }
   }))
   if (!invoice) throw new Error(`${profile.template} is not in the TEMPLATES folder.`)
-  const barcode = profile.hub3 ? await hub3Png(hub3Text(invoice, reference)) : undefined
-  const pdf = await renderPdf(invoice, fileName.replace(/\.pdf$/, ''), barcode)
+  const content = invoice.content
+  const code = { kind: profile.code, png: await paymentCodePng(profile.code, content) }
+  const pdf = await renderPdf(content, profile.labels, code, fileName.replace(/\.pdf$/, ''))
 
   await writeFile(await folder.dir.getFileHandle(fileName, { create: true }), pdf)
   const failed: string[] = []

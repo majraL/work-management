@@ -1,2 +1,2 @@
-Carlito (Copyright (c) 2010-2013 by tyPoland Lukasz Dziedzic), subset to Latin characters.
+Inter (Copyright (c) 2016 The Inter Project Authors, https://github.com/rsms/inter), subset to Latin characters.
 Licensed under the SIL Open Font License 1.1: https://openfontlicense.org
