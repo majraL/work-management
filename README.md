@@ -19,6 +19,7 @@ All my projects in one place. Each project has its own to-do list with prioritie
   - `#agropool` → project by name, `#netiva/agropool` → company/project, `#netiva` → that company's first project
   - `today` / `tomorrow` (`danas` / `sutra`) or `@2026-12-24` sets the due date
 - **Time tracking** (per company, on for Netiva): finishing a task asks for *day · hours · description*; **Timesheet** lists it per day with copy buttons (`01.12.2026 - 1.5h - …`) for pasting into an hours app
+- **Invoices** (Epepe: fixed price + HUB3 payment barcode, Netiva: asks for hours): **+ Invoice** reads the numbered PDFs in `YR/1. RAČUNI`, takes the next number, saves the PDF there and moves every `*_TEMPLATE.docx` to that number. Runs in the browser (Chrome on the Mac); prices, addresses and bank details come from the templates and are never uploaded
 - **Live sync** between devices (Supabase Realtime), refreshed when the app comes back to the foreground
 - Installable as an app (PWA manifest + icons), light/dark mode
 

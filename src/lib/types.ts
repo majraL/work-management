@@ -8,10 +8,6 @@ export interface Company {
   track_time: boolean
   /** Claude Project that delegated tasks of this company open in. */
   claude_project_url: string | null
-  /** Claude scheduled task that checks this company's email; opened by the mail button. */
-  mail_check_url: string | null
-  /** Last successful mailbox check by that scheduled task. */
-  mail_checked_at: string | null
   position: number
   archived: boolean
   created_at: string
