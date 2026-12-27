@@ -10,6 +10,10 @@ export const pad = (n: number) => String(n).padStart(2, '0')
 export const nextNumber = (files: InvoiceFile[], year: number) =>
   Math.max(0, ...files.filter((f) => f.year === year).map((f) => f.number)) + 1
 
+/** The first invoice of a year has to be 01 (01-01-01). Returns what is wrong, or null. */
+export const firstNumberProblem = (files: InvoiceFile[], year: number, number: number): string | null =>
+  number !== 1 && !files.some((f) => f.year === year) ? `The first invoice of ${year} must be 01-01-01.` : null
+
 /** Missing or repeated numbers among this year's invoices. */
 export function numberingProblems(files: InvoiceFile[], year: number): string[] {
   const numbers = files.filter((f) => f.year === year).map((f) => f.number)
@@ -44,6 +48,8 @@ export async function createInvoice(folder: InvoiceFolder, profile: InvoiceProfi
   const issued = new Date()
   const reference = `${pad(input.number)}-01-01`
   const files = await listInvoices(folder.dir) // fresh: another invoice may have been added meanwhile
+  const notFirst = firstNumberProblem(files, issued.getFullYear(), input.number)
+  if (notFirst) throw new Error(notFirst)
   const taken = files.find((f) => f.year === issued.getFullYear() && f.number === input.number)
   if (taken) throw new Error(`Number ${pad(input.number)} is already used by ${taken.name}.`)
   const fileName = invoiceFileName(profile, input.number, input.month)

@@ -70,6 +70,22 @@ export async function openFolder(root: FileSystemDirectoryHandle): Promise<Invoi
   throw new Error('No TEMPLATES folder in there. Pick “1. RAČUNI” inside YR.')
 }
 
+/**
+ * The year an invoice was made. The date inside the PDF counts, because copying, moving or syncing a file
+ * can give last year's invoice a new file date, and numbering would then not restart at 01.
+ */
+async function invoiceYear(file: File): Promise<number> {
+  const fileYear = new Date(file.lastModified).getFullYear()
+  if (fileYear < new Date().getFullYear()) return fileYear
+  try {
+    const { PDFDocument } = await import('pdf-lib')
+    const made = (await PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false, ignoreEncryption: true })).getCreationDate()
+    return made ? Math.min(fileYear, made.getFullYear()) : fileYear
+  } catch {
+    return fileYear // unreadable PDF: the file date is all there is
+  }
+}
+
 /** Numbered PDFs (20_RAČUN_EPEPE_Studeni.pdf), newest number first. Archived years live in subfolders, so they are skipped. */
 export async function listInvoices(dir: FileSystemDirectoryHandle): Promise<InvoiceFile[]> {
   const out: InvoiceFile[] = []
@@ -77,7 +93,7 @@ export async function listInvoices(dir: FileSystemDirectoryHandle): Promise<Invo
     const m = h.kind === 'file' && /^(\d{1,3})_.+\.pdf$/i.exec(h.name)
     if (!m) continue
     const file = await (h as FileSystemFileHandle).getFile()
-    out.push({ number: Number(m[1]), name: h.name.normalize('NFC'), year: new Date(file.lastModified).getFullYear() })
+    out.push({ number: Number(m[1]), name: h.name.normalize('NFC'), year: await invoiceYear(file) })
   }
   return out.sort((a, b) => b.year - a.year || b.number - a.number)
 }

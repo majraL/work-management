@@ -94,11 +94,12 @@ function InvoiceDialog({ profile, company, onClose }: { profile: InvoiceProfile;
   const money = (c: number) => (c / 100).toLocaleString('hr-HR', { style: 'currency', currency: 'EUR' })
   const fileName = data && month && valid ? data.engine.invoiceFileName(profile, n, parseDay(month)) : null
   const sameMonth = data && fileName && data.files.find((f) => f.year === year && f.name.replace(/^\d+/, '') === fileName.replace(/^\d+/, ''))
+  const firstProblem = data && n > 0 ? data.engine.firstNumberProblem(data.files, year, n) : null
   const problems = data ? data.engine.numberingProblems(data.files, year) : []
 
   function submit(e: FormEvent) {
     e.preventDefault()
-    if (!data || !valid || busy) return
+    if (!data || !valid || busy || firstProblem) return
     void run(async () => {
       const made = await data.engine.createInvoice(data.folder, profile, {
         number: n, month: parseDay(month), due: parseDay(due), hours: profile.hourly ? h : undefined,
@@ -160,13 +161,14 @@ function InvoiceDialog({ profile, company, onClose }: { profile: InvoiceProfile;
               <label className="text-xs text-muted">Number
                 <input inputMode="numeric" required value={number} onChange={(e) => setNumber(e.target.value)} className="field mt-1 min-w-0" />
               </label>
-              <p className="self-end pb-2.5 text-xs text-muted">{n === data.engine.nextNumber(data.files, year) ? 'Next free number' : 'Changed by hand'}</p>
+              <p className="self-end pb-2.5 text-xs text-muted">{n !== data.engine.nextNumber(data.files, year) ? 'Changed by hand' : n === 1 ? `First invoice of ${year}: 01-01-01` : 'Next free number'}</p>
             </div>
             <div className="bg-canvas px-3 py-2">
               <p className="text-lg font-semibold text-ink">{money(cents)}</p>
               {profile.hourly && <p className="text-xs text-muted">{h > 0 ? String(h).replace('.', ',') : 0} h × {money(data.price)}</p>}
               {fileName && <p className="mt-1 break-all text-xs text-muted">{fileName}</p>}
             </div>
+            {firstProblem && <p role="alert" className="text-sm text-red-600">{firstProblem}</p>}
             {sameMonth && <p className="text-sm text-amber-700">You already have {sameMonth.name} for this month.</p>}
           </>
         )}
@@ -195,7 +197,7 @@ function InvoiceDialog({ profile, company, onClose }: { profile: InvoiceProfile;
         <div className="flex items-center justify-end gap-2">
           {step === 'ready' && <button type="button" className="mr-auto text-xs text-muted hover:text-ink" disabled={busy} onClick={pick}>Change folder</button>}
           <button type="button" className="btn-ghost" disabled={busy} onClick={onClose}>{step === 'done' ? 'Close' : 'Cancel'}</button>
-          {step === 'ready' && <button type="submit" className="btn-primary" disabled={!valid || busy}>{busy ? 'Creating…' : 'Create invoice'}</button>}
+          {step === 'ready' && <button type="submit" className="btn-primary" disabled={!valid || busy || Boolean(firstProblem)}>{busy ? 'Creating…' : 'Create invoice'}</button>}
           {step === 'done' && <button type="button" className="btn-primary" onClick={openPdf}>Open PDF</button>}
         </div>
       </form>
